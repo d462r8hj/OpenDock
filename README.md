@@ -1,0 +1,115 @@
+# OpenDock – freie Geräteverwaltung für iPhone und iPad
+
+OpenDock ist freie Software (GPL-3.0-or-later) für **Linux, Windows und macOS**.
+Es sichert iPhones und iPads, bewahrt **App-Daten laufend in Versionen** auf und
+kann als **Headless-Dienst oder Docker-Container** täglich automatisch sichern,
+sobald das Gerät im WLAN ist – und die Daten danach nach Regeln weiterverarbeiten.
+
+## Funktionen
+
+| Bereich | Was es kann |
+|---|---|
+| Übersicht | Modell, iOS, Akku, Speicher, Seriennummer, Koppeln, WLAN-Verbindung einschalten |
+| Sicherungen | Inkrementelles Vollbackup, Wiederherstellen aufs Gerät, verschlüsselte Backups (mit Passwort) |
+| App-Daten (laufend) | Für alle oder ausgewählte Apps nach jedem Backup eine neue Version, nur wenn sich etwas geändert hat. Inhalte werden per SHA-256 dedupliziert. Jede Version lässt sich in einen Ordner wiederherstellen. |
+| Apps | Installierte Apps mit Größen, .ipa installieren, Apps entfernen |
+| Fotos, Nachrichten, Kontakte | Aus dem Backup ansehen; Export als Dateien, CSV und vCard |
+| Dateisystem | Alle Bereiche (Domains) und Dateien des Backups durchsuchen und exportieren |
+| Automatik & Regeln | Zeitplan (Intervall, Zeitfenster, nur WLAN, nur beim Laden) und Regeln nach jedem Backup |
+| Headless & Docker | Derselbe Ablauf ohne Oberfläche |
+
+### Regeln nach jedem Backup
+App-Daten spiegeln (Muster wie `org.example.*`) · Fotos exportieren (nach Monat) ·
+Nachrichten als CSV · Kontakte als vCard · Dateien nach Bereich/Pfad-Muster ·
+Backup datiert archivieren · alte Versionen aufräumen · eigenen Befehl ausführen
+(mit `OPENDOCK_UDID`, `OPENDOCK_DEVICE`, `OPENDOCK_BACKUP`, `OPENDOCK_APPDATA`).
+
+## Aufbau: ein Kern, drei native Oberflächen
+
+| System | Oberfläche | Ordner | Paket (Werkzeuge + Lizenzen inklusive) |
+|---|---|---|---|
+| macOS | SwiftUI | `macos/` – wird von `cargo build` mitgebaut | `packaging/macos/bundle.sh` → `OpenDock.app` als DMG |
+| Linux (KDE, Omarchy, Hyprland, GNOME …) | Qt 6 + Kirigami | `linux/` (CMake) | Arch/Omarchy: `packaging/arch/PKGBUILD` (`makepkg -si`), sonst Flatpak `packaging/flatpak/` |
+| Windows | WinUI 3 | `windows/OpenDock/` (.NET 8) | `windows/bundle.ps1` → ZIP |
+
+Der Kern (`opendock`, Rust) erledigt alles Fachliche – Backups, App-Daten-Versionen,
+Regeln, Headless-Dienst – und gibt den Oberflächen die Daten als JSON (`opendock api …`,
+`opendock job …`). Alle Oberflächen und der Docker-Dienst teilen dieselbe `config.json`.
+`opendock` ohne Argumente startet die passende Oberfläche.
+
+## Gerätewerkzeuge und Lizenzen
+
+Die Pakete bringen die freien **libimobiledevice**-Werkzeuge mit, samt Lizenztexten und
+Quelltext (siehe `THIRD_PARTY_LICENSES.md`). Nicht mitgeliefert werden können:
+
+- **Windows:** Apples USB-Treiber (App „Apple-Geräte“ aus dem Microsoft Store oder iTunes) –
+  OpenDock erkennt, wenn er fehlt, und sagt Bescheid.
+- **Linux:** der Systemdienst `usbmuxd` (das Arch-Paket zieht ihn als Abhängigkeit nach;
+  beim Flatpak aus der Distribution installieren).
+
+Selbst bauen ohne Paket: macOS `brew install libimobiledevice ideviceinstaller`,
+Debian/Ubuntu `sudo apt install libimobiledevice-utils ideviceinstaller usbmuxd`.
+Beim ersten Start führt eine Einrichtung durch Werkzeug-Prüfung, Ablageort, Koppeln des iPhones und Automatik (später über „Gerät → Einrichtung erneut starten“). Ohne Gerät zeigt OpenDock nur eine kurze Anleitung – keine Beispieldaten.
+
+## Bauen
+
+```sh
+cargo build --release                      # Kern (+ auf macOS die SwiftUI-Oberfläche)
+OPENDOCK_SKIP_UI=1 cargo build --release   # nur Kern/Dienst
+cmake -S linux -B linux/build && cmake --build linux/build    # Linux-Oberfläche
+dotnet build windows/OpenDock -c Release -p:Platform=x64      # Windows-Oberfläche
+```
+
+## Kommandozeile
+
+```
+opendock                         Oberfläche
+opendock daemon [--once]         Headless-Dienst
+opendock list                    Geräte (USB und WLAN)
+opendock backup <udid|all>       Backup + App-Daten-Versionen + Regeln
+opendock process <udid>          nur App-Daten-Versionen + Regeln
+opendock versions <udid> [app]   Versionen anzeigen
+opendock export <version.json> <ziel>
+opendock config
+```
+
+Konfiguration: `OPENDOCK_CONFIG` (Ordner), Ablage: `OPENDOCK_BACKUPS`.
+Oberfläche und Dienst teilen sich dieselbe `config.json`.
+
+## Docker (Backups im WLAN)
+
+1. iPhone einmal per USB an einem Rechner koppeln (`idevicepair pair`) und
+   „Mit diesem iPhone über WLAN verbinden“ einschalten (Finder/iTunes oder
+   `pymobiledevice3 lockdown wifi-connections --state on`).
+2. Die Kopplungsdatei `<UDID>.plist` (Linux: `/var/lib/lockdown`, macOS:
+   `/var/db/lockdown`, Windows: `%ProgramData%\Apple\Lockdown`) nach
+   `docker/data/lockdown/` kopieren.
+3. Starten:
+   ```sh
+   cd docker
+   docker compose up -d --build
+   docker compose logs -f opendock
+   ```
+4. In `docker/data/config/config.json` Zeitplan und Regeln anpassen; Exportziele
+   sollten unter `/export` liegen (z. B. eine NAS-Freigabe einbinden).
+
+Der Container nutzt `netmuxd`, um Geräte im WLAN zu finden, und braucht dafür
+`network_mode: host`.
+
+## Datenablage
+
+```
+<Ablage>/backups/<UDID>/                 Gerätebackup (Standardformat)
+<Ablage>/appdata/<UDID>/apps/<App>/*.json  App-Daten-Versionen
+<Ablage>/appdata/<UDID>/store/           deduplizierte Inhalte
+<Ablage>/state.json                      letzte Sicherungen, Dienststatus
+```
+
+## Grenzen dieser Version
+
+- Getestet wurde ohne echtes Gerät (mit nachgebauten Backups, siehe `tools/`).
+- Gebaut und angesehen wurde hier nur die macOS-Oberfläche; Linux- und Windows-Oberfläche
+  sowie die Paket-Skripte sind geschrieben, aber noch nicht auf diesen Systemen gebaut.
+- App-Daten werden in Ordner wiederhergestellt; das Zurückspielen einzelner
+  App-Daten direkt aufs Gerät ist noch nicht eingebaut (ganze Backups schon).
+- Vorschaubilder für Fotos (auch HEIC) zeigt die macOS-Oberfläche; Linux und Windows listen Fotos nur.

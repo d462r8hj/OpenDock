@@ -1,0 +1,17 @@
+services:
+  opendock:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: opendock:latest
+    container_name: opendock
+    restart: unless-stopped
+    network_mode: host            # nötig, damit iPhones im WLAN gefunden werden
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      - ./data/config:/config                # config.json (Zeitplan, Geräte, Regeln)
+      - ./data/backups:/backups              # Backups und App-Daten-Versionen
+      - ./data/lockdown:/var/lib/lockdown    # Kopplungsdateien <UDID>.plist
+      - ./data/export:/export                # Ziel für Regeln, z. B. NAS-Freigabe
+    command: ["daemon"]

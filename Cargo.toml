@@ -1,0 +1,34 @@
+[package]
+name = "opendock"
+version = "0.2.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Freie, plattformübergreifende Geräteverwaltung für iPhone und iPad mit kontinuierlicher App-Daten-Sicherung und Headless-Dienst"
+build = "build.rs"
+
+# Der Kern (Backups, App-Daten-Versionen, Regeln, Headless-Dienst, JSON-Schnittstelle)
+# ist für alle Systeme gleich. Die Oberflächen sind nativ:
+#   macOS   → macos/   (SwiftUI, wird von build.rs automatisch mitgebaut)
+#   Linux   → linux/   (Qt 6 / Kirigami für KDE, Omarchy und andere Wayland-Desktops)
+#   Windows → windows/ (WinUI 3)
+
+[[bin]]
+name = "opendock"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+plist = "1"
+sha2 = "0.10"
+sha1 = "0.10"
+hmac = "0.12"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+aes = "0.8"
+walkdir = "2"
+hex = "0.4"
+
+[profile.release]
+opt-level = 3

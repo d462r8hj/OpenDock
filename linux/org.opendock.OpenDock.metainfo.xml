@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.opendock.OpenDock</id>
+  <name>OpenDock</name>
+  <summary>Freie Geräteverwaltung für iPhone und iPad</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>Backups, laufende Sicherung einzelner oder aller App-Daten, Export von Fotos, Nachrichten und Kontakten sowie ein Headless-Dienst für tägliche Backups im WLAN.</p>
+  </description>
+  <launchable type="desktop-id">org.opendock.OpenDock.desktop</launchable>
+</component>

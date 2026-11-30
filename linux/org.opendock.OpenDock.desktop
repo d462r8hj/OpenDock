@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OpenDock
+GenericName=Geräteverwaltung für iPhone und iPad
+Comment=Backups, laufende App-Daten-Sicherung und Automatik
+Exec=opendock
+Icon=smartphone
+Categories=Utility;System;Qt;KDE;
+Keywords=iPhone;iPad;Backup;iOS;
+StartupWMClass=opendock-qt

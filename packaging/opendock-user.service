@@ -1,0 +1,12 @@
+[Unit]
+Description=OpenDock – tägliche iPhone-Backups im WLAN (Benutzerdienst)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/opendock daemon
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,16 @@
+<Application
+    x:Class="OpenDock.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <SolidColorBrush x:Key="CardBrush" Color="#2A323C" />
+            <SolidColorBrush x:Key="WindowBrush" Color="#1B2129" />
+            <SolidColorBrush x:Key="SectionBrush" Color="#8C9EB5" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

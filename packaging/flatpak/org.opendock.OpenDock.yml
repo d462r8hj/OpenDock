@@ -1,0 +1,89 @@
+# Flatpak für alle Linux-Distributionen (KDE-Laufzeit enthält Qt 6 und Kirigami).
+# Die Gerätebibliotheken werden aus dem Quelltext gebaut – Flatpak hält ihn automatisch bereit.
+#
+#   flatpak-builder --user --install --force-clean build-dir packaging/flatpak/org.opendock.OpenDock.yml
+#
+# Hinweis: Der USB-Zugriff läuft über den Systemdienst usbmuxd des Rechners (Paket „usbmuxd“
+# der Distribution); Flatpak kann keine Systemdienste mitbringen. Für die Veröffentlichung auf
+# Flathub die Rust-Abhängigkeiten mit flatpak-cargo-generator in cargo-sources.json ablegen und
+# „--share=network“ unten entfernen.
+app-id: org.opendock.OpenDock
+runtime: org.kde.Platform
+runtime-version: '6.8'
+sdk: org.kde.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: opendock
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+  - --filesystem=/run/usbmuxd
+  - --filesystem=/var/lib/lockdown:ro
+  - --talk-name=org.freedesktop.Avahi
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+modules:
+  - name: libplist
+    buildsystem: autotools
+    config-opts: [--without-cython]
+    sources:
+      - type: git
+        url: https://github.com/libimobiledevice/libplist.git
+        tag: 2.6.0
+  - name: libimobiledevice-glue
+    buildsystem: autotools
+    sources:
+      - type: git
+        url: https://github.com/libimobiledevice/libimobiledevice-glue.git
+        tag: 1.3.1
+  - name: libusbmuxd
+    buildsystem: autotools
+    sources:
+      - type: git
+        url: https://github.com/libimobiledevice/libusbmuxd.git
+        tag: 2.1.0
+  - name: libimobiledevice
+    buildsystem: autotools
+    config-opts: [--without-cython]
+    sources:
+      - type: git
+        url: https://github.com/libimobiledevice/libimobiledevice.git
+        tag: 1.3.0
+  - name: libzip
+    buildsystem: cmake-ninja
+    config-opts: [-DBUILD_DOC=OFF, -DBUILD_EXAMPLES=OFF, -DBUILD_REGRESS=OFF]
+    sources:
+      - type: git
+        url: https://github.com/nih-at/libzip.git
+        tag: v1.11.2
+  - name: ideviceinstaller
+    buildsystem: autotools
+    sources:
+      - type: git
+        url: https://github.com/libimobiledevice/ideviceinstaller.git
+        tag: 1.1.1
+  - name: opendock-core
+    buildsystem: simple
+    build-options:
+      build-args: [--share=network]
+      env:
+        OPENDOCK_SKIP_UI: '1'
+    build-commands:
+      - cargo build --release --locked
+      - install -Dm755 target/release/opendock /app/bin/opendock
+      - install -Dm644 LICENSE /app/share/licenses/org.opendock.OpenDock/LICENSE
+      - install -Dm644 THIRD_PARTY_LICENSES.md /app/share/licenses/org.opendock.OpenDock/THIRD_PARTY_LICENSES.md
+    sources:
+      - type: dir
+        path: ../..
+  - name: opendock-qt
+    buildsystem: cmake-ninja
+    subdir: linux
+    config-opts: [-DCMAKE_BUILD_TYPE=Release]
+    sources:
+      - type: dir
+        path: ../..

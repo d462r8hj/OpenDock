@@ -1,0 +1,10 @@
+# Build-Ausgaben
+/target/
+/dist/
+/shots/
+macos/.build/
+linux/build/
+windows/**/bin/
+windows/**/obj/
+*.user
+.DS_Store

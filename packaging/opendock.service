@@ -1,0 +1,15 @@
+[Unit]
+Description=OpenDock – automatische iPhone-Backups
+After=network-online.target usbmuxd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/opendock daemon
+Environment=OPENDOCK_CONFIG=/etc/opendock
+Environment=OPENDOCK_BACKUPS=/srv/opendock
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
