@@ -30,6 +30,7 @@ jobs:
 
   flatpak:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { arch: x86_64, runner: ubuntu-24.04 }
@@ -46,6 +47,11 @@ jobs:
       - run: |
           flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build packaging/flatpak/org.opendock.OpenDock.yml
           flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo repo OpenDock-${{ matrix.arch }}.flatpak org.opendock.OpenDock
+      - name: Starttest
+        run: |
+          flatpak install --user -y --noninteractive ./OpenDock-${{ matrix.arch }}.flatpak
+          flatpak run org.opendock.OpenDock --help
+          flatpak run --command=ideviceinstaller org.opendock.OpenDock --version
       - uses: actions/upload-artifact@v7
         with: { name: 'flatpak-${{ matrix.arch }}', path: 'OpenDock-${{ matrix.arch }}.flatpak' }
 
@@ -53,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
-      - run: pacman -Syu --noconfirm git rust cmake extra-cmake-modules qt6-base qt6-declarative kirigami qqc2-desktop-style libimobiledevice libplist usbmuxd ideviceinstaller
+      - run: pacman -Syu --noconfirm git rust cmake extra-cmake-modules qt6-base qt6-declarative kirigami qqc2-desktop-style libimobiledevice libplist usbmuxd libzip
       - uses: actions/checkout@v7
       - run: |
           useradd -m build
@@ -62,6 +68,13 @@ jobs:
           su build -c 'PKGDEST="$PWD/out" makepkg --noconfirm'
           # Fester Name, damit Download-Links gleich bleiben
           cp "$(ls out/opendock-[0-9]*-x86_64.pkg.tar.zst | head -1)" ../../OpenDock-arch-x86_64.pkg.tar.zst
+      - name: Installations- und Starttest
+        run: |
+          pacman -U --noconfirm OpenDock-arch-x86_64.pkg.tar.zst
+          /usr/lib/opendock/tools/ideviceinstaller --version
+          HOME=/tmp/home QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software opendock --screenshot /tmp/arch.png 2>&1 | tee start.log
+          test -s /tmp/arch.png
+          ! grep -E 'is not a type|is not installed|failed to load component' start.log
       - uses: actions/upload-artifact@v7
         with: { name: arch, path: OpenDock-arch-x86_64.pkg.tar.zst }
 
@@ -78,6 +91,7 @@ jobs:
           # Keine Verweise mehr auf Homebrew
           ! otool -L dist/OpenDock.app/Contents/Resources/tools/* dist/OpenDock.app/Contents/Frameworks/* | grep /opt/homebrew
           dist/OpenDock.app/Contents/Resources/tools/idevice_id --version
+          dist/OpenDock.app/Contents/Resources/bin/opendock --help
           cp dist/OpenDock-*.dmg OpenDock-macOS-arm64.dmg
       - uses: actions/upload-artifact@v7
         with: { name: macos, path: OpenDock-macOS-arm64.dmg }

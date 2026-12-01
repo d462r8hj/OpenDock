@@ -36,4 +36,5 @@ Alle genannten Lizenzen sind mit der GPL-3.0 vereinbar.
   „Apple-Geräte“ bzw. iTunes. Unter macOS und Linux wird kein solcher Treiber benötigt
   (Linux: Systemdienst `usbmuxd` aus der Distribution).
 * **Linux-Pakete:** Das Arch-/Omarchy-Paket nutzt die Bibliotheken der Distribution (deren
-  Lizenzen liegen unter `/usr/share/licenses`), das Flatpak baut sie aus dem Quelltext.
+  Lizenzen liegen unter `/usr/share/licenses`) und baut nur `ideviceinstaller` selbst mit.
+  Flatpak und AppImage bauen die Gerätewerkzeuge aus dem Quelltext.

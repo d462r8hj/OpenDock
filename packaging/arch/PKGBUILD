@@ -1,7 +1,7 @@
 # OpenDock für Arch Linux und Omarchy.
 # Bauen und installieren aus diesem Ordner:  makepkg -si
-# Die Gerätewerkzeuge kommen als Abhängigkeiten aus den offiziellen Paketquellen
-# (Lizenzen dort unter /usr/share/licenses).
+# libimobiledevice kommt als Abhängigkeit aus den offiziellen Paketquellen. ideviceinstaller
+# gibt es dort nicht; es wird mitgebaut und nur für OpenDock installiert.
 pkgname=opendock
 pkgver=0.2.0
 pkgrel=1
@@ -9,15 +9,21 @@ pkgdesc="Freie Geräteverwaltung für iPhone und iPad mit laufender App-Daten-Si
 arch=('x86_64' 'aarch64')
 url="https://github.com/d462r8hj/OpenDock"
 license=('GPL-3.0-or-later')
-depends=('libimobiledevice' 'libplist' 'usbmuxd' 'ideviceinstaller' 'qt6-base' 'qt6-declarative' 'kirigami' 'qqc2-desktop-style')
+depends=('libimobiledevice' 'libplist' 'usbmuxd' 'libzip' 'qt6-base' 'qt6-declarative' 'kirigami' 'qqc2-desktop-style')
 makedepends=('cargo' 'cmake' 'extra-cmake-modules')
 optdepends=('python-pymobiledevice3: WLAN-Verbindung am Gerät einschalten'
             'docker: Headless-Container')
-source=()
+_ideviceinstaller=1.2.0
+source=("https://github.com/libimobiledevice/ideviceinstaller/releases/download/$_ideviceinstaller/ideviceinstaller-$_ideviceinstaller.tar.bz2")
+sha256sums=('26115288e50d003bbb7d23c05441c54ea69b255974303bfd44fef6943e042f94')
 
 _src() { echo "$startdir/../.."; }
 
 build() {
+    cd "$srcdir/ideviceinstaller-$_ideviceinstaller"
+    ./configure --prefix=/usr
+    make
+
     cd "$(_src)"
     OPENDOCK_SKIP_UI=1 cargo build --release --locked --target-dir "$srcdir/target"
     cmake -S linux -B "$srcdir/qt" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -25,6 +31,11 @@ build() {
 }
 
 package() {
+    local tool="$srcdir/ideviceinstaller-$_ideviceinstaller"
+    make -C "$tool" DESTDIR="$srcdir/ii" install
+    install -Dm755 "$srcdir/ii/usr/bin/ideviceinstaller" "$pkgdir/usr/lib/opendock/tools/ideviceinstaller"
+    install -Dm644 "$tool/COPYING" "$pkgdir/usr/share/licenses/$pkgname/ideviceinstaller-COPYING"
+
     cd "$(_src)"
     install -Dm755 "$srcdir/target/release/opendock" "$pkgdir/usr/bin/opendock"
     DESTDIR="$pkgdir" cmake --install "$srcdir/qt"

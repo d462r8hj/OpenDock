@@ -5,6 +5,64 @@ Es sichert iPhones und iPads, bewahrt **App-Daten laufend in Versionen** auf und
 kann als **Headless-Dienst oder Docker-Container** täglich automatisch sichern,
 sobald das Gerät im WLAN ist – und die Daten danach nach Regeln weiterverarbeiten.
 
+## ⬇️ Download
+
+**Alle Dateien:** [neueste Version auf der Release-Seite](https://github.com/d462r8hj/OpenDock/releases/latest)
+
+| Dein System | Download |
+|---|---|
+| 🐧 Linux (die meisten Rechner) | [AppImage, x86_64](https://github.com/d462r8hj/OpenDock/releases/latest/download/OpenDock-x86_64.AppImage) |
+| 🐧 Linux mit Flatpak | [Flatpak, x86_64](https://github.com/d462r8hj/OpenDock/releases/latest/download/OpenDock-x86_64.flatpak) · [Flatpak, ARM64](https://github.com/d462r8hj/OpenDock/releases/latest/download/OpenDock-aarch64.flatpak) |
+| 🐧 Arch Linux / Omarchy | [Arch-Paket](https://github.com/d462r8hj/OpenDock/releases/latest/download/OpenDock-arch-x86_64.pkg.tar.zst) |
+| 🍎 macOS 15 oder neuer, Apple-Chip | [DMG](https://github.com/d462r8hj/OpenDock/releases/latest/download/OpenDock-macOS-arm64.dmg) |
+| 🪟 Windows | noch kein fertiges Paket |
+
+> **Stand:** Getestet wurde noch **nicht mit einem echten iPhone**. Verlass dich noch nicht
+> allein auf OpenDock, sondern behalte eine zweite Sicherung.
+
+### Linux – am einfachsten (ein Befehl)
+
+Terminal öffnen, einfügen, Enter:
+
+```sh
+curl -fsSL https://github.com/d462r8hj/OpenDock/releases/latest/download/install.sh | sh
+```
+
+Das Skript installiert bei Bedarf den USB-Dienst `usbmuxd` (fragt nach deinem Passwort), lädt
+das AppImage, prüft die Prüfsumme und legt **OpenDock** ins Anwendungsmenü.
+Aktualisieren: Befehl erneut ausführen. Entfernen:
+`curl -fsSL https://github.com/d462r8hj/OpenDock/releases/latest/download/install.sh | sh -s -- --uninstall`
+
+### Linux – ohne Terminal
+
+**AppImage:** herunterladen → Rechtsklick → *Eigenschaften* → *Als Programm ausführen* erlauben → Doppelklick.
+Läuft ab Ubuntu 22.04, Linux Mint 21, Debian 12 und auf neueren Distributionen.
+
+**Flatpak:** herunterladen → Doppelklick → in *Software* bzw. *Discover* auf *Installieren*.
+Voraussetzung ist eingerichtetes Flatpak ([Anleitung](https://flathub.org/setup)); die
+KDE-Laufzeit wird von Flathub nachgeladen. Im Terminal: `flatpak install --user OpenDock-x86_64.flatpak`.
+Die Datei aktualisiert sich nicht von selbst. Das Flatpak darf nur in deinen persönlichen Ordner
+schreiben; für ein externes Laufwerk:
+`flatpak override --user --filesystem=/run/media org.opendock.OpenDock`
+
+**Arch / Omarchy:** `sudo pacman -U OpenDock-arch-x86_64.pkg.tar.zst`
+
+**Für AppImage und Flatpak** muss `usbmuxd` auf dem Rechner installiert sein:
+Ubuntu/Debian/Mint `sudo apt install usbmuxd` · Fedora `sudo dnf install usbmuxd` ·
+Arch `sudo pacman -S usbmuxd`
+
+Danach: iPhone anschließen, entsperren, **„Vertrauen“** tippen. Wird es nicht erkannt,
+OpenDock bei angeschlossenem iPhone neu starten.
+
+**Dienst ohne Fenster:** AppImage `~/.local/bin/OpenDock.AppImage daemon`, Flatpak
+`flatpak run org.opendock.OpenDock daemon`. Die fertige systemd-Einheit bringt nur das Arch-Paket mit.
+
+### macOS
+
+DMG öffnen und OpenDock nach *Programme* ziehen. Die App ist noch nicht von Apple beglaubigt:
+nach dem ersten Startversuch unter *Systemeinstellungen → Datenschutz & Sicherheit* auf
+**„Dennoch öffnen“** klicken.
+
 ## Funktionen
 
 | Bereich | Was es kann |
@@ -108,8 +166,8 @@ Der Container nutzt `netmuxd`, um Geräte im WLAN zu finden, und braucht dafür
 ## Grenzen dieser Version
 
 - Getestet wurde ohne echtes Gerät (mit nachgebauten Backups, siehe `tools/`).
-- Gebaut und angesehen wurde hier nur die macOS-Oberfläche; Linux- und Windows-Oberfläche
-  sowie die Paket-Skripte sind geschrieben, aber noch nicht auf diesen Systemen gebaut.
+- Die Linux-Oberfläche ist gebaut und wurde mit einem Test-Backup und nachgestellten
+  Gerätewerkzeugen angesehen. Die Windows-Oberfläche ist noch nicht gebaut.
 - App-Daten werden in Ordner wiederhergestellt; das Zurückspielen einzelner
   App-Daten direkt aufs Gerät ist noch nicht eingebaut (ganze Backups schon).
 - Vorschaubilder für Fotos (auch HEIC) zeigt die macOS-Oberfläche; Linux und Windows listen Fotos nur.

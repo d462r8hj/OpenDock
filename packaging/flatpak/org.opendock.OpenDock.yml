@@ -61,7 +61,7 @@ modules:
         tag: 1.4.0
   - name: libzip
     buildsystem: cmake-ninja
-    config-opts: [-DBUILD_DOC=OFF, -DBUILD_EXAMPLES=OFF, -DBUILD_REGRESS=OFF]
+    config-opts: [-DCMAKE_INSTALL_LIBDIR=lib, -DBUILD_DOC=OFF, -DBUILD_EXAMPLES=OFF, -DBUILD_REGRESS=OFF]
     sources:
       - type: git
         url: https://github.com/nih-at/libzip.git
