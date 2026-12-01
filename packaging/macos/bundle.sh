@@ -30,6 +30,7 @@ cat > "$C/Info.plist" <<EOF
   <key>CFBundleDisplayName</key><string>OpenDock</string>
   <key>CFBundleIdentifier</key><string>org.opendock.OpenDock</string>
   <key>CFBundleExecutable</key><string>OpenDockUI</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -39,6 +40,17 @@ cat > "$C/Info.plist" <<EOF
   <key>NSBonjourServices</key><array><string>_apple-mobdev2._tcp</string></array>
 </dict></plist>
 EOF
+
+# App-Symbol (.icns) aus der Vorlage assets/org.opendock.OpenDock.png
+ICONSET="$DIST/AppIcon.iconset"
+rm -rf "$ICONSET" && mkdir -p "$ICONSET"
+for s in 16 32 128 256 512; do
+    sips -z $s $s "$ROOT/assets/org.opendock.OpenDock.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+    d=$((s * 2))
+    sips -z $d $d "$ROOT/assets/org.opendock.OpenDock.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$C/Resources/AppIcon.icns"
+rm -rf "$ICONSET"
 
 echo "3/6 Gerätewerkzeuge und Bibliotheken übernehmen"
 BREW=$(brew --prefix)

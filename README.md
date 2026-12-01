@@ -113,3 +113,7 @@ Der Container nutzt `netmuxd`, um Geräte im WLAN zu finden, und braucht dafür
 - App-Daten werden in Ordner wiederhergestellt; das Zurückspielen einzelner
   App-Daten direkt aufs Gerät ist noch nicht eingebaut (ganze Backups schon).
 - Vorschaubilder für Fotos (auch HEIC) zeigt die macOS-Oberfläche; Linux und Windows listen Fotos nur.
+
+## Weiterarbeit
+
+Offene Build- und Testaufgaben je Betriebssystem stehen in `backlog.md`.

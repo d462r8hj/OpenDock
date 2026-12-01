@@ -10,8 +10,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        let a = CommandLine.arguments
+        if let i = a.firstIndex(of: "--export-icon") {
+            let ok = AppIcon.exportPNG(to: i + 1 < a.count ? a[i + 1] : "AppIcon.png")
+            exit(ok ? 0 : 1)
+        }
         // Mit --screenshot: Fenster zeigen, aber anderen Programmen nicht den Fokus nehmen.
         NSApp.setActivationPolicy(screenshotPath == nil ? .regular : .accessory)
+        // Symbol fürs Dock – auch ohne Programmpaket (z. B. direkt nach `cargo build`)
+        if Bundle.main.object(forInfoDictionaryKey: "CFBundleIconFile") == nil, let icon = AppIcon.image() {
+            NSApp.applicationIconImage = icon
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
