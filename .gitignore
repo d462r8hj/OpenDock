@@ -8,3 +8,8 @@ windows/**/bin/
 windows/**/obj/
 *.user
 .DS_Store
+
+# Kopien alter Git-Ordner
+.git */
+.git-*/
+.od-*
