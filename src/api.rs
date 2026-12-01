@@ -99,6 +99,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 "device_error": err,
                 "config_path": Config::path(),
                 "backup_root": cfg.backup_root,
+                "backup_root_free": pipeline::free_space(&cfg.backups_dir()),
                 "daemon": daemon_status(&cfg, &st),
                 "schedule": cfg.schedule,
                 "devices": devs.iter().map(|d| device_json(&cfg, &st, d)).collect::<Vec<_>>(),
@@ -181,6 +182,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
             b.copy_to(&f, Path::new(dest))?;
             out(json!({"ok": true, "path": dest}));
         }
+        "backup-candidates" => {
+            let udid = arg(args, 1, "UDID")?;
+            out(json!(crate::importer::candidates(&cfg, udid)));
+        }
         "backup-size" => {
             let udid = arg(args, 1, "UDID")?;
             let s = backup::dir_size(&cfg.backups_dir().join(udid));
@@ -235,7 +240,14 @@ pub fn job(args: &[String]) -> Result<(), String> {
     let r = job_inner(args);
     let v = match &r {
         Ok(m) => json!({"type": "done", "ok": true, "message": m}),
-        Err(e) => json!({"type": "done", "ok": false, "message": e}),
+        Err(e) => {
+            // Fehlerart steht als „[art] “ am Anfang der Meldung
+            let (code, msg) = match e.strip_prefix('[').and_then(|r| r.split_once("] ")) {
+                Some((c, m)) => (c.to_string(), m.to_string()),
+                None => ("other".to_string(), e.clone()),
+            };
+            json!({"type": "done", "ok": false, "code": code, "message": msg})
+        }
     };
     println!("{v}");
     r.map(|_| ())
@@ -307,6 +319,7 @@ fn job_inner(args: &[String]) -> Result<String, String> {
         "install" => tools.install_ipa(&udid, conn()?, Path::new(arg(args, 2, "IPA-Datei")?)),
         "uninstall" => tools.uninstall(&udid, conn()?, arg(args, 2, "App")?),
         "pair" => tools.pair(&udid),
+        "import-backup" => crate::importer::import(&cfg, &udid, Path::new(arg(args, 2, "Quellordner")?), |m| JsonProgress::emit(None, m)),
         "wifi" => tools.enable_wifi(&udid),
         other => Err(format!("Unbekannte Aufgabe „{other}“")),
     }

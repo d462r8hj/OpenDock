@@ -110,6 +110,7 @@ struct RootView: View {
             StatusBar()
         }
         .background(Palette.window)
+        .overlay { if let p = model.backupProblem { BackupProblemView(problem: p) } }
         .ignoresSafeArea()
         .alert("Backup wiederherstellen?", isPresented: $model.confirmRestore) {
             Button("Wiederherstellen", role: .destructive) {

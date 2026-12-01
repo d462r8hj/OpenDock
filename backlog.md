@@ -35,6 +35,12 @@ Wichtig für alle Systeme:
 
 Voraussetzungen: Xcode oder Command Line Tools, Rust, Homebrew (nur auf dem Bau-Rechner).
 
+- [ ] **M0 Fehler 151 beim ersten Backup:** Ursache ist Gerätefehler 105 („zu wenig Platz am
+      Ablageort“; 256 − 105 = 151). OpenDock erklärt das jetzt und bietet Ablageort wechseln bzw.
+      Finder-Backup übernehmen an (APFS-Klon, danach nur Änderungen). Bitte erneut testen; das
+      Protokoll liegt unter `<Ablageort>/logs/`. Für die Übernahme braucht OpenDock
+      „Festplattenvollzugriff“.
+- [x] **M1a Gerät finden und per USB koppeln** – funktioniert (Rückmeldung 1. Dezember 2026).
 - [ ] **M1 Echtes iPhone testen:** `brew install libimobiledevice ideviceinstaller`, iPhone per USB
       anschließen, Einrichtung durchlaufen, `opendock list`, erstes Backup über die Oberfläche,
       danach `opendock versions <UDID>`. Fehler in `src/device.rs` (Ausgabeformate der Werkzeuge) beheben.

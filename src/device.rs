@@ -284,19 +284,43 @@ impl Tools {
         }
     }
 
-    /// Startet ein Backup und meldet den Fortschritt (0..=100) und Logzeilen.
-    pub fn backup(
+    /// Startet ein Backup, meldet den Fortschritt (0..=100), schreibt das Protokoll in `log` und erklärt Fehler.
+    pub fn backup_logged(
         &self,
         udid: &str,
         conn: Connection,
         dir: &Path,
+        log: &Path,
         mut progress: impl FnMut(Option<f32>, &str),
-    ) -> Result<(), String> {
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    ) -> Result<(), BackupError> {
+        std::fs::create_dir_all(dir).map_err(|e| BackupError::other(e.to_string()))?;
+        if let Some(p) = log.parent() {
+            let _ = std::fs::create_dir_all(p);
+        }
+        let mut transcript = String::new();
         let mut a = Self::dev_args(udid, conn);
         let d = dir.to_string_lossy().to_string();
         a.extend(["backup", &d]);
-        self.stream("idevicebackup2", &a, &mut progress)
+        transcript.push_str(&format!("$ {} {}\n", self.path("idevicebackup2").display(), a.join(" ")));
+        let r = self.stream_raw("idevicebackup2", &a, &mut |p, l| {
+            if p.is_none() || l.contains("ErrorCode") || l.contains("rror") {
+                transcript.push_str(l);
+                transcript.push('\n');
+            }
+            progress(p, l)
+        });
+        let (code, stderr) = match r {
+            Ok(()) => (0, String::new()),
+            Err((code, stderr)) => (code, stderr),
+        };
+        transcript.push_str(&stderr);
+        transcript.push_str(&format!("\nExit-Status: {code}\n"));
+        let _ = std::fs::write(log, &transcript);
+        if code == 0 {
+            Ok(())
+        } else {
+            Err(BackupError::explain(code, &transcript))
+        }
     }
 
     pub fn restore(
@@ -318,13 +342,19 @@ impl Tools {
     }
 
     fn stream(&self, name: &str, args: &[&str], progress: &mut dyn FnMut(Option<f32>, &str)) -> Result<(), String> {
+        self.stream_raw(name, args, progress)
+            .map_err(|(code, err)| format!("{name} beendet mit Status {code}: {}", err.trim()))
+    }
+
+    /// Führt ein Werkzeug aus; Fehler: (Exit-Status, stderr).
+    fn stream_raw(&self, name: &str, args: &[&str], progress: &mut dyn FnMut(Option<f32>, &str)) -> Result<(), (i32, String)> {
         let mut child = self
             .cmd(name)
             .args(args)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| format!("{name} konnte nicht gestartet werden: {e}"))?;
+            .map_err(|e| (-1, format!("{name} konnte nicht gestartet werden: {e}")))?;
         let mut stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();
         let err_thread = std::thread::spawn(move || {
@@ -352,13 +382,60 @@ impl Tools {
                 }
             }
         }
-        let status = child.wait().map_err(|e| e.to_string())?;
+        if !line.is_empty() {
+            let l = String::from_utf8_lossy(&line).to_string();
+            progress(parse_percent(&l), l.trim());
+        }
+        let status = child.wait().map_err(|e| (-1, e.to_string()))?;
         let err = err_thread.join().unwrap_or_default();
         if status.success() {
             Ok(())
         } else {
-            Err(format!("{name} beendet mit {status}: {}", err.trim()))
+            Err((status.code().unwrap_or(-1), err))
         }
+    }
+}
+
+/// Verständliche Erklärung für Fehler von idevicebackup2.
+#[derive(Debug, Clone)]
+pub struct BackupError {
+    /// Maschinenlesbare Art: disk_space, locked, pairing, password, connection, other
+    pub kind: &'static str,
+    /// Fehlercode des Geräts (z. B. 105), falls bekannt
+    #[allow(dead_code)]
+    pub device_code: Option<i32>,
+    pub message: String,
+}
+
+impl BackupError {
+    pub fn other(m: String) -> Self {
+        BackupError { kind: "other", device_code: None, message: m }
+    }
+
+    pub fn explain(exit: i32, transcript: &str) -> Self {
+        // Gerätefehler stehen als „ErrorCode N: …“ im Protokoll; idevicebackup2 gibt sie
+        // außerdem negativ als Exit-Status zurück (−105 → 151).
+        let from_text = transcript
+            .lines()
+            .filter_map(|l| l.split("ErrorCode ").nth(1))
+            .filter_map(|r| r.split(|c: char| !c.is_ascii_digit()).next()?.parse::<i32>().ok())
+            .last();
+        let code = from_text.or(if exit > 128 { Some(256 - exit) } else { None });
+        let low = transcript.to_lowercase();
+        let (kind, msg) = match code {
+            Some(105) => ("disk_space", "Nicht genug freier Speicher am Ablageort (Gerätefehler 105). Das iPhone bricht ein Backup ab, wenn am Ablageort weniger Platz frei ist, als es übertragen möchte.".to_string()),
+            _ if low.contains("could not connect to lockdownd") || low.contains("pairing") || low.contains("invalid hostid") =>
+                ("pairing", "Das Gerät ist nicht (mehr) gekoppelt. Bitte erneut koppeln und auf dem iPhone „Vertrauen“ bestätigen.".to_string()),
+            _ if low.contains("passcode") || low.contains("locked") =>
+                ("locked", "Das iPhone ist gesperrt oder wartet auf den Gerätecode. Bitte entsperren und – falls gefragt – den Code auf dem iPhone eingeben.".to_string()),
+            _ if low.contains("password") =>
+                ("password", "Das Backup-Passwort wurde nicht akzeptiert. Bitte in den Geräteeinstellungen prüfen.".to_string()),
+            _ if low.contains("no device found") || low.contains("device not found") || low.contains("connection") =>
+                ("connection", "Die Verbindung zum iPhone ist abgebrochen. Kabel prüfen bzw. iPhone im selben WLAN halten und erneut versuchen.".to_string()),
+            Some(c) => ("other", format!("Das Backup ist mit Gerätefehler {c} abgebrochen.")),
+            None => ("other", format!("Das Backup ist abgebrochen (Status {exit}).")),
+        };
+        BackupError { kind, device_code: code, message: msg }
     }
 }
 
@@ -408,6 +485,14 @@ pub fn human_bytes(b: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn backup_errors() {
+        // idevicebackup2 gibt Gerätefehler 105 als Exit-Status 151 zurück
+        assert_eq!(BackupError::explain(151, "Backup Failed").kind, "disk_space");
+        assert_eq!(BackupError::explain(1, "ErrorCode 105: Insufficient free disk space").device_code, Some(105));
+        assert_eq!(BackupError::explain(1, "ERROR: Could not connect to lockdownd").kind, "pairing");
+    }
+
     #[test]
     fn percent() {
         assert_eq!(parse_percent("[=====     ]  45% Finished"), Some(45.0));

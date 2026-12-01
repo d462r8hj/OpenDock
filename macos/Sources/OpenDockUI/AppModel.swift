@@ -146,6 +146,7 @@ final class AppModel: ObservableObject {
     @Published var ruleKinds: [(String, [String: Any])] = []
     @Published var confirmRestore = false
     @Published var showOnboarding = false
+    @Published var backupProblem: BackupProblem?
     @Published var onboardingStep: OnboardingStep = .welcome
     @Published var paired: [String: Bool] = [:]
     private var onboardingChecked = false
@@ -167,6 +168,12 @@ final class AppModel: ObservableObject {
         if env == "tools" { deviceTab = .tools }
         if env == "settings" { deviceTab = .settings }
         if env == "data" { deviceTab = .data }
+        // Nur für Bildschirmfotos der Hilfe: OPENDOCK_PREVIEW_PROBLEM=disk_space
+        if let k = ProcessInfo.processInfo.environment["OPENDOCK_PREVIEW_PROBLEM"] {
+            backupProblem = BackupProblem(udid: "", kind: k,
+                message: "Nicht genug freier Speicher am Ablageort (Gerätefehler 105). Das iPhone bricht ein Backup ab, wenn am Ablageort weniger Platz frei ist, als es übertragen möchte. Am Ablageort (~/OpenDock-Backups) sind 155,8 GB frei, auf dem iPhone sind 211,8 GB belegt. Protokoll: /tmp/backup.log",
+                candidates: [BackupCandidate(label: "Finder-Backup (macOS)", path: "~/Library/Application Support/MobileSync/Backup", readable: false, last_backup: nil, encrypted: true, same_volume: true)])
+        }
         if let n = ProcessInfo.processInfo.environment["OPENDOCK_ONBOARDING_STEP"], let i = Int(n), let s = OnboardingStep(rawValue: i) {
             onboardingStep = s
         }
@@ -268,7 +275,7 @@ final class AppModel: ObservableObject {
         jobs.append(JobItem(title: title))
         let index = jobs.count - 1
         Task {
-            let (ok, msg) = await Core.job(args) { p, line in
+            let (ok, msg, code) = await Core.jobDetailed(args) { p, line in
                 Task { @MainActor in
                     if p != nil { self.jobs[index].progress = p }
                     if !line.isEmpty { self.jobs[index].line = line }
@@ -278,6 +285,13 @@ final class AppModel: ObservableObject {
             jobs[index].ok = ok
             jobs[index].message = msg
             jobs[index].progress = 1
+            if !ok, let code, ["disk_space", "pairing", "locked", "password", "connection"].contains(code), args.first == "backup", args.count > 1 {
+                var p = BackupProblem(udid: args[1], kind: code, message: msg)
+                if code == "disk_space" {
+                    p.candidates = (try? await Core.api([BackupCandidate].self, "backup-candidates", args[1])) ?? []
+                }
+                backupProblem = p
+            }
             if ok { await refresh(); await loadDevice() }
         }
     }
@@ -305,6 +319,24 @@ final class AppModel: ObservableObject {
             jobs[index].ok = ok
             jobs[index].message = ok ? "Gekoppelt" : msg
             paired[udid] = ok
+        }
+    }
+
+    /// Vorhandenes Backup übernehmen und danach gleich (inkrementell) sichern.
+    func importAndBackup(udid: String, from path: String) {
+        jobs.append(JobItem(title: "Backup übernehmen"))
+        let index = jobs.count - 1
+        Task {
+            let (ok, msg) = await Core.job(["import-backup", udid, path]) { p, line in
+                Task { @MainActor in
+                    if p != nil { self.jobs[index].progress = p }
+                    if !line.isEmpty { self.jobs[index].line = line }
+                }
+            }
+            jobs[index].done = true
+            jobs[index].ok = ok
+            jobs[index].message = msg
+            if ok { run("Backup", ["backup", udid]) }
         }
     }
 

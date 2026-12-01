@@ -226,6 +226,14 @@ struct StorageStep: View {
                         if let p = model.chooseFolder("Ablageort wählen") { model.config["backup_root"] = p; model.saveConfig(); Task { await model.refresh() } }
                     }
                 }
+                if let free = model.state?.backup_root_free, free > 0 {
+                    let used = model.state?.devices.first.map { $0.total_bytes - min($0.free_bytes, $0.total_bytes) } ?? 0
+                    Text("Frei am Ablageort: \(Fmt.bytes(free))" + (used > 0 ? " · auf dem iPhone belegt: \(Fmt.bytes(used))" : ""))
+                        .font(.system(size: 13)).foregroundStyle(Palette.secondary)
+                    if used > free {
+                        notice(ok: false, "Für das erste vollständige Backup ist hier wahrscheinlich zu wenig Platz (das iPhone bricht dann mit Fehler 105 ab). Wähle ein größeres Laufwerk – oder übernimm später ein vorhandenes Finder-Backup, dann werden nur Änderungen übertragen.")
+                    }
+                }
                 Divider()
                 HStack {
                     Text("App-Daten-Versionen mindestens behalten")

@@ -10,6 +10,14 @@ use crate::{rules, snapshot};
 
 pub type Progress<'a> = &'a mut dyn FnMut(Option<f32>, &str);
 
+use crate::device::human_bytes;
+
+/// Freier Speicher am Ablageort (0, wenn unbekannt).
+pub fn free_space(dir: &std::path::Path) -> u64 {
+    let _ = std::fs::create_dir_all(dir);
+    fs2::available_space(dir).unwrap_or(0)
+}
+
 pub fn open_backup(cfg: &Config, udid: &str) -> Result<Backup, String> {
     let pw = cfg.device(udid).map(|d| d.backup_password.clone()).unwrap_or_default();
     Backup::open(&cfg.backups_dir().join(udid), &pw, &cfg.backup_root.join(".cache"))
@@ -42,8 +50,39 @@ pub fn post_process(cfg: &Config, udid: &str, p: Progress) -> Result<String, Str
 pub fn backup_and_process(cfg: &Config, tools: &Tools, udid: &str, conn: Connection, p: Progress) -> Result<String, String> {
     State::update(cfg, |s| s.devices.entry(udid.to_string()).or_default().last_attempt = Some(Local::now()));
     p(Some(0.0), "Backup startet …");
+    let first = !cfg.backups_dir().join(udid).join("Manifest.db").exists();
+    let free = free_space(&cfg.backups_dir());
+    let used = {
+        let i = tools.device_info(udid, conn);
+        i.total_bytes.saturating_sub(i.free_bytes)
+    };
+    if first && used > 0 && free > 0 && free < used {
+        // Nur Hinweis: Mit iCloud-Fotos ist das Backup oft deutlich kleiner als der belegte Speicher.
+        p(None, &format!(
+            "Hinweis: Erstes vollständiges Backup – auf dem iPhone sind {} belegt, am Ablageort {} frei.",
+            human_bytes(used), human_bytes(free)
+        ));
+    }
+    let log = cfg.backup_root.join("logs").join(format!("backup-{udid}-{}.log", Local::now().format("%Y%m%d-%H%M%S")));
     let r = tools
-        .backup(udid, conn, &cfg.backups_dir(), |pct, line| p(pct.map(|x| x / 100.0), line))
+        .backup_logged(udid, conn, &cfg.backups_dir(), &log, |pct, line| p(pct.map(|x| x / 100.0), line))
+        .map_err(|e| {
+            let mut m = format!("[{}] {}", e.kind, e.message);
+            if e.kind == "disk_space" {
+                m += &format!(
+                    " Am Ablageort ({}) sind {} frei, auf dem iPhone sind {} belegt.",
+                    cfg.backup_root.display(), human_bytes(free), human_bytes(used)
+                );
+                if first {
+                    let c = crate::importer::candidates(cfg, udid);
+                    if !c.is_empty() {
+                        m += " Es gibt ein vorhandenes Finder-Backup – wenn du es übernimmst, überträgt OpenDock nur noch die Änderungen.";
+                    }
+                }
+                m += " Lösungen: Ablageort auf ein Laufwerk mit mehr Platz legen (Einstellungen → Ablageort) oder ein vorhandenes Backup übernehmen.";
+            }
+            m + &format!(" Protokoll: {}", log.display())
+        })
         .and_then(|_| {
             p(Some(1.0), "Backup abgeschlossen");
             post_process(cfg, udid, p)

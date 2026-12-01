@@ -29,6 +29,7 @@ pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 aes = "0.8"
 walkdir = "2"
 hex = "0.4"
+fs2 = "0.4"
 
 [profile.release]
 opt-level = 3

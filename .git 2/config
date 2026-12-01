@@ -1,0 +1,13 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+	ignorecase = true
+	precomposeunicode = true
+[user]
+	name = d462r8hj
+	email = d462r8hj@users.noreply.github.com
+[remote "origin"]
+	url = git@github-d462r8hj:d462r8hj/OpenDock.git
+	fetch = +refs/heads/*:refs/remotes/origin/*

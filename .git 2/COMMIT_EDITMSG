@@ -1,0 +1,7 @@
+App-Symbol, Aufgabenliste für die Builds je Betriebssystem
+
+- Eigenes App-Symbol: erscheint im Dock (auch ohne Programmpaket),
+  als .icns im macOS-Paket und als Symbol im Linux-Startmenü
+- backlog.md mit Build- und Testaufgaben für macOS, Linux und Windows
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

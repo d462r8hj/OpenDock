@@ -62,6 +62,7 @@ struct CoreState: Codable {
     var device_error: String?
     var config_path: String
     var backup_root: String
+    var backup_root_free: UInt64?
     var daemon: DaemonInfo
     var schedule: ScheduleInfo
     var devices: [DeviceItem]
@@ -107,6 +108,26 @@ struct VersionItem: Codable, Identifiable, Hashable {
     var id: String { file }
 }
 struct FileItem: Codable, Hashable { var path: String; var size: UInt64 }
+
+/// Vorhandenes Backup (Finder/iTunes), das übernommen werden kann.
+struct BackupCandidate: Codable, Hashable, Identifiable {
+    var label: String
+    var path: String
+    var readable: Bool
+    var last_backup: String?
+    var encrypted: Bool
+    var same_volume: Bool
+    var id: String { path }
+}
+
+/// Fehlgeschlagenes Backup mit Lösungsvorschlägen.
+struct BackupProblem: Identifiable {
+    let id = UUID()
+    var udid: String
+    var kind: String
+    var message: String
+    var candidates: [BackupCandidate] = []
+}
 
 /// Regel wie im Kern; die Aktion bleibt ein freies JSON-Objekt.
 struct RuleItem: Hashable {
@@ -175,16 +196,23 @@ enum Core {
     }
 
     /// Startet eine lange Aufgabe und meldet Fortschritt (0…1) und Zeilen.
+    /// Ergebnis: (ok, Meldung). Die Fehlerart steht in `lastCode`.
     static func job(_ args: [String], progress: @escaping @Sendable (Double?, String) -> Void) async -> (Bool, String) {
-        await Task.detached { () -> (Bool, String) in
+        let r = await jobDetailed(args, progress: progress)
+        return (r.0, r.1)
+    }
+
+    /// Ergebnis: (ok, Meldung, Fehlerart wie „disk_space“).
+    static func jobDetailed(_ args: [String], progress: @escaping @Sendable (Double?, String) -> Void) async -> (Bool, String, String?) {
+        await Task.detached { () -> (Bool, String, String?) in
             let p = Process()
             p.executableURL = URL(fileURLWithPath: path)
             p.arguments = ["job"] + args
             let out = Pipe()
             p.standardOutput = out
             p.standardError = Pipe()
-            do { try p.run() } catch { return (false, error.localizedDescription) }
-            var result: (Bool, String) = (false, "Aufgabe ohne Ergebnis beendet")
+            do { try p.run() } catch { return (false, error.localizedDescription, nil) }
+            var result: (Bool, String, String?) = (false, "Aufgabe ohne Ergebnis beendet", nil)
             var buffer = Data()
             let h = out.fileHandleForReading
             while true {
@@ -196,7 +224,7 @@ enum Core {
                     buffer.removeSubrange(buffer.startIndex...nl)
                     guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { continue }
                     if obj["type"] as? String == "done" {
-                        result = (obj["ok"] as? Bool ?? false, obj["message"] as? String ?? "")
+                        result = (obj["ok"] as? Bool ?? false, obj["message"] as? String ?? "", obj["code"] as? String)
                     } else {
                         progress(obj["progress"] as? Double, obj["line"] as? String ?? "")
                     }
