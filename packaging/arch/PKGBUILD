@@ -14,6 +14,8 @@ makedepends=('cargo' 'cmake' 'extra-cmake-modules')
 optdepends=('python-pymobiledevice3: WLAN-Verbindung am Gerät einschalten'
             'docker: Headless-Container')
 _ideviceinstaller=1.2.0
+# makepkg-LTO verträgt sich nicht mit dem eingebauten SQLite (rusqlite)
+options=('!lto')
 source=("https://github.com/libimobiledevice/ideviceinstaller/releases/download/$_ideviceinstaller/ideviceinstaller-$_ideviceinstaller.tar.bz2")
 sha256sums=('26115288e50d003bbb7d23c05441c54ea69b255974303bfd44fef6943e042f94')
 
