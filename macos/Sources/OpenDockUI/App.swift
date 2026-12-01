@@ -2,6 +2,9 @@
 import AppKit
 import SwiftUI
 
+/// Wird gesetzt, sobald der erste Zustand vom Kern geladen ist.
+enum ScreenshotGate { nonisolated(unsafe) static var ready = false }
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var screenshotPath: String? {
         let a = CommandLine.arguments
@@ -36,9 +39,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Wartet etwa 120 Bilder (≈2 s plus Ladezeit), zeichnet das Fenster in ein Bild und beendet sich.
     private func capture(to path: String, attempt: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 3.0 : 0.5)) {
+            // Warten, bis die Gerätesuche fertig ist (höchstens ≈15 s), damit das Bild echte Inhalte zeigt.
+            if !ScreenshotGate.ready && attempt < 24 { self.capture(to: path, attempt: attempt + 1); return }
             guard let window = NSApp.windows.first(where: { $0.contentView != nil && $0.isVisible }) ?? NSApp.windows.first,
                   let view = window.contentView else {
-                if attempt < 20 { self.capture(to: path, attempt: attempt + 1) } else { exit(1) }
+                if attempt < 40 { self.capture(to: path, attempt: attempt + 1) } else { exit(1) }
                 return
             }
             view.layoutSubtreeIfNeeded()

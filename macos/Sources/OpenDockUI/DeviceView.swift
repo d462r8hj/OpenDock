@@ -129,8 +129,9 @@ struct OverviewView: View {
             ("Gerätekennung (UDID)", device.udid),
             ("Produkttyp", device.product_type),
             ("WLAN-Adresse", device.wifi_mac),
-            ("Farbe", device.color),
         ]
+        // Manche Geräte melden die Farbe nur als Zahlencode – dann weglassen
+        if !device.color.isEmpty, !device.color.allSatisfy(\.isNumber) { r.append(("Farbe", device.color)) }
         r.append(("Gesicherte Apps", "\(device.apps_tracked)"))
         r.append(("App-Daten-Versionen", "\(device.app_versions)"))
         r.append(("Automatisches Backup", device.auto_backup ? "täglich" : "aus"))

@@ -212,6 +212,8 @@ final class AppModel: ObservableObject {
             loadError = error.localizedDescription
         }
         await loadConfig()
+        if openDevice != nil, content == nil, contentError == nil { await loadDevice() }
+        ScreenshotGate.ready = true
     }
 
     func open(_ d: DeviceItem) {

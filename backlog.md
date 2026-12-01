@@ -37,7 +37,8 @@ Voraussetzungen: Xcode oder Command Line Tools, Rust, Homebrew (nur auf dem Bau-
 
 - [ ] **M0 Fehler 151 beim ersten Backup:** Ursache ist Gerätefehler 105 („zu wenig Platz am
       Ablageort“; 256 − 105 = 151). OpenDock erklärt das jetzt und bietet Ablageort wechseln bzw.
-      Finder-Backup übernehmen an (APFS-Klon, danach nur Änderungen). Bitte erneut testen; das
+      Finder-Backup übernehmen an (APFS-Klon, danach nur Änderungen). Am Test-Mac bestätigt: nur 15 GB
+      frei bei ca. 63 GB Daten auf dem iPhone (libimobiledevice 1.4.0, iOS 27.2.1). Bitte erneut testen; das
       Protokoll liegt unter `<Ablageort>/logs/`. Für die Übernahme braucht OpenDock
       „Festplattenvollzugriff“.
 - [x] **M1a Gerät finden und per USB koppeln** – funktioniert (Rückmeldung 1. Dezember 2026).
