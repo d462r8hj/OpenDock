@@ -8,6 +8,7 @@ gebundene Bibliotheken und behalten ihre eigenen Lizenzen.
 | Komponente | Lizenz | Quelltext |
 |---|---|---|
 | libplist | LGPL-2.1-or-later | https://github.com/libimobiledevice/libplist |
+| libtatsu | LGPL-2.1-or-later | https://github.com/libimobiledevice/libtatsu |
 | libimobiledevice-glue | LGPL-2.1-or-later | https://github.com/libimobiledevice/libimobiledevice-glue |
 | libusbmuxd (+ iproxy) | LGPL-2.1-or-later (Werkzeuge GPL-2.0-or-later) | https://github.com/libimobiledevice/libusbmuxd |
 | libimobiledevice (idevice_id, ideviceinfo, idevicebackup2, idevicepair) | LGPL-2.1-or-later (Werkzeuge GPL-2.0-or-later) | https://github.com/libimobiledevice/libimobiledevice |

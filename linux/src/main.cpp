@@ -1,6 +1,7 @@
 // OpenDock – Linux-Oberfläche (Qt 6 + Kirigami). GPL-3.0-or-later.
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -11,8 +12,14 @@
 int main(int argc, char *argv[]) {
     // Nutzt unter KDE den Plasma-Stil (Breeze) und folgt sonst dem Systemthema,
     // auch unter Omarchy/Hyprland (Farben über qt6ct/Kvantum).
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) QQuickStyle::setStyle("org.kde.desktop");
+    // Im AppImage fehlt der Plasma-Stil; dort Qt-eigener Stil und mitgelieferte Breeze-Symbole.
+    const bool appImage = !qEnvironmentVariableIsEmpty("APPDIR");
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) QQuickStyle::setStyle(appImage ? "Fusion" : "org.kde.desktop");
     QApplication app(argc, argv);
+    if (appImage) {
+        QIcon::setThemeSearchPaths(QStringList{qEnvironmentVariable("APPDIR") + "/usr/share/icons"} + QIcon::themeSearchPaths());
+        QIcon::setThemeName("breeze");
+    }
     app.setApplicationName("OpenDock");
     app.setOrganizationDomain("opendock.org");
     app.setDesktopFileName("org.opendock.OpenDock");

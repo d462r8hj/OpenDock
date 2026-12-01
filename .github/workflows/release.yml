@@ -1,0 +1,105 @@
+# Baut die Pakete. Bei einem Tag „v*“ entsteht daraus ein GitHub-Release mit Downloads.
+name: release
+on:
+  push:
+    tags: ['v*']
+    branches: ['release-build']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash packaging/appimage/build.sh
+      - name: Starttest ohne Gerät
+        run: |
+          apt-get install -y -qq --no-install-recommends fonts-dejavu-core
+          export APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software HOME=/tmp/home
+          dist/OpenDock-x86_64.AppImage --screenshot "$PWD/dist/appimage-screenshot.png" 2>&1 | tee start.log
+          test -s dist/appimage-screenshot.png
+          ! grep -E 'is not a type|is not installed|failed to load component' start.log
+      - uses: actions/upload-artifact@v7
+        with: { name: appimage, path: dist/OpenDock-x86_64.AppImage }
+      - uses: actions/upload-artifact@v7
+        with: { name: screenshot, path: dist/appimage-screenshot.png }
+
+  flatpak:
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak flatpak-builder
+          # Ubuntu 24.04 beschränkt unprivilegierte Namensräume, die flatpak-builder braucht
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - run: |
+          flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build packaging/flatpak/org.opendock.OpenDock.yml
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo repo OpenDock-${{ matrix.arch }}.flatpak org.opendock.OpenDock
+      - uses: actions/upload-artifact@v7
+        with: { name: 'flatpak-${{ matrix.arch }}', path: 'OpenDock-${{ matrix.arch }}.flatpak' }
+
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm git rust cmake extra-cmake-modules qt6-base qt6-declarative kirigami qqc2-desktop-style libimobiledevice libplist usbmuxd ideviceinstaller
+      - uses: actions/checkout@v7
+      - run: |
+          useradd -m build
+          chown -R build .
+          cd packaging/arch
+          su build -c 'PKGDEST="$PWD/out" makepkg --noconfirm'
+          # Fester Name, damit Download-Links gleich bleiben
+          cp "$(ls out/opendock-[0-9]*-x86_64.pkg.tar.zst | head -1)" ../../OpenDock-arch-x86_64.pkg.tar.zst
+      - uses: actions/upload-artifact@v7
+        with: { name: arch, path: OpenDock-arch-x86_64.pkg.tar.zst }
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install libimobiledevice ideviceinstaller
+      - run: cargo test --release
+        env: { OPENDOCK_SKIP_UI: '1' }
+      - run: sh packaging/macos/bundle.sh
+      - name: Paket prüfen
+        run: |
+          # Keine Verweise mehr auf Homebrew
+          ! otool -L dist/OpenDock.app/Contents/Resources/tools/* dist/OpenDock.app/Contents/Frameworks/* | grep /opt/homebrew
+          dist/OpenDock.app/Contents/Resources/tools/idevice_id --version
+          cp dist/OpenDock-*.dmg OpenDock-macOS-arm64.dmg
+      - uses: actions/upload-artifact@v7
+        with: { name: macos, path: OpenDock-macOS-arm64.dmg }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [appimage, flatpak, arch, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: assets, merge-multiple: true }
+      - run: |
+          rm assets/appimage-screenshot.png
+          cp packaging/linux/install.sh assets/
+          # Quelltext der mitgelieferten Werkzeuge (Lizenzpflicht)
+          sh packaging/fetch-sources.sh sources
+          git archive --format=tar.gz --prefix=OpenDock/ -o sources/OpenDock-source.tar.gz HEAD
+          tar -cf assets/OpenDock-third-party-sources.tar sources
+          (cd assets && sha256sum * > ../SHA256SUMS && mv ../SHA256SUMS .)
+          gh release create "$GITHUB_REF_NAME" assets/* --verify-tag --title "OpenDock ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 ColumnLayout {
-    id: data
+    id: dataView
     property var device: ({})
     property int startTab: 0
     property var content: ({})
@@ -31,7 +31,7 @@ ColumnLayout {
     Controls.TabBar {
         id: tabs
         Layout.fillWidth: true
-        currentIndex: data.startTab
+        currentIndex: dataView.startTab
         Controls.TabButton { text: "Nachrichten"; icon.name: "mail-message" }
         Controls.TabButton { text: "App-Daten (laufend)"; icon.name: "view-history" }
         Controls.TabButton { text: "Kontakte"; icon.name: "contact-new" }
@@ -55,13 +55,13 @@ ColumnLayout {
                 delegate: Controls.ItemDelegate {
                     width: ListView.view.width
                     contentItem: RowLayout {
-                        Kirigami.Avatar { name: modelData.title; implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth }
+                        Avatar { name: modelData.title; implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth }
                         ColumnLayout {
                             Controls.Label { text: modelData.title; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
                             Controls.Label { text: modelData.count + " Nachrichten"; opacity: 0.7 }
                         }
                     }
-                    onClicked: data.messages = core.api(["messages", device.udid, String(modelData.id)])
+                    onClicked: dataView.messages = core.api(["messages", device.udid, String(modelData.id)])
                 }
             }
             Kirigami.Separator { Layout.fillHeight: true }
@@ -70,7 +70,7 @@ ColumnLayout {
                 Layout.fillHeight: true
                 clip: true
                 spacing: Kirigami.Units.smallSpacing
-                model: data.messages
+                model: dataView.messages
                 delegate: Item {
                     width: ListView.view.width
                     height: bubble.height + Kirigami.Units.smallSpacing
@@ -93,28 +93,30 @@ ColumnLayout {
         RowLayout {
             spacing: 0
             ColumnLayout {
+                Layout.fillWidth: false
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 20
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 20
                 Layout.fillHeight: true
                 RowLayout {
                     Layout.margins: Kirigami.Units.smallSpacing
-                    Controls.Button { text: "Alle Apps"; onClicked: { core.api(["set-scope", device.udid, "all"]); data.load() } }
-                    Controls.Button { text: "Keine"; onClicked: { core.api(["set-scope", device.udid, "none"]); data.load() } }
+                    Controls.Button { text: "Alle Apps"; onClicked: { core.api(["set-scope", device.udid, "all"]); dataView.load() } }
+                    Controls.Button { text: "Keine"; onClicked: { core.api(["set-scope", device.udid, "none"]); dataView.load() } }
                     Controls.Button { text: "Jetzt sichern"; icon.name: "document-save"; onClicked: root.run("Backup", ["backup", device.udid]) }
                 }
                 ListView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    model: data.apps
+                    model: dataView.apps
                     delegate: Controls.CheckDelegate {
                         width: ListView.view.width
                         text: modelData.name + "\n" + modelData.bundle
                         checked: modelData.tracked
-                        highlighted: data.app === modelData.bundle
+                        highlighted: dataView.app === modelData.bundle
                         onClicked: {
-                            const list = data.apps.filter(a => a.bundle === modelData.bundle ? checked : a.tracked).map(a => a.bundle)
+                            const list = dataView.apps.filter(a => a.bundle === modelData.bundle ? checked : a.tracked).map(a => a.bundle)
                             core.api(["set-scope", device.udid, list.length ? list.join(",") : "none"])
-                            data.selectApp(modelData.bundle)
+                            dataView.selectApp(modelData.bundle)
                         }
                     }
                 }
@@ -124,13 +126,13 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: Kirigami.Units.largeSpacing
-                Kirigami.Heading { level: 2; text: data.app }
-                Controls.Label { visible: data.versions.length === 0; text: "Noch keine Version – sie entsteht beim nächsten Backup."; opacity: 0.7 }
+                Kirigami.Heading { level: 2; text: dataView.app }
+                Controls.Label { visible: dataView.versions.length === 0; text: "Noch keine Version – sie entsteht beim nächsten Backup."; opacity: 0.7 }
                 ListView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    model: data.versions
+                    model: dataView.versions
                     delegate: Controls.ItemDelegate {
                         width: ListView.view.width
                         text: modelData.created.replace("T", " ").slice(0, 16) + "   ·   " + modelData.files + " Dateien   ·   " + (modelData.total_bytes / 1e6).toFixed(1) + " MB   ·   +" + modelData.added + " ~" + modelData.changed + " −" + modelData.removed
@@ -150,7 +152,7 @@ ColumnLayout {
             delegate: Controls.ItemDelegate {
                 width: ListView.view.width
                 contentItem: RowLayout {
-                    Kirigami.Avatar { name: (modelData.first + " " + modelData.last).trim() || modelData.org; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth }
+                    Avatar { name: (modelData.first + " " + modelData.last).trim() || modelData.org; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth }
                     Controls.Label { text: ((modelData.first + " " + modelData.last).trim() || modelData.org); font.bold: true; Layout.preferredWidth: 240 }
                     Controls.Label { text: modelData.phones.join(", "); Layout.preferredWidth: 200 }
                     Controls.Label { text: modelData.emails.join(", "); opacity: 0.7 }
@@ -161,7 +163,7 @@ ColumnLayout {
         // Apps
         ListView {
             clip: true
-            model: data.apps
+            model: dataView.apps
             delegate: Controls.ItemDelegate {
                 width: ListView.view.width
                 contentItem: RowLayout {

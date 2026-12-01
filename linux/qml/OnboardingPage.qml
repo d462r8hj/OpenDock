@@ -70,17 +70,17 @@ RowLayout {
             }
 
             ColumnLayout {
-                Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "OpenDock nutzt die freien libimobiledevice-Werkzeuge und den Systemdienst usbmuxd. Das Arch-/Omarchy-Paket und das Flatpak bringen sie mit." }
+                Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "OpenDock nutzt die freien libimobiledevice-Werkzeuge und den Systemdienst usbmuxd. Flatpak und AppImage bringen die Werkzeuge mit; usbmuxd kommt aus deiner Distribution." }
                 Repeater {
-                    model: root.state.tools || []
+                    model: root.appState.tools || []
                     delegate: Controls.Label { text: (modelData.found ? "✔ " : "✖ ") + modelData.name + (modelData.found ? "  –  " + modelData.path : "  –  nicht gefunden") }
                 }
-                Controls.Label { text: (root.state.usb_service ? "✔ " : "✖ ") + "USB-Dienst usbmuxd" + (root.state.usb_service ? " läuft" : " läuft nicht") }
+                Controls.Label { text: (root.appState.usb_service ? "✔ " : "✖ ") + "USB-Dienst usbmuxd" + (root.appState.usb_service ? " läuft" : " läuft nicht") }
                 Kirigami.InlineMessage {
                     Layout.fillWidth: true
-                    visible: (root.state.tools_missing || []).length > 0 || !root.state.usb_service
+                    visible: (root.appState.tools_missing || []).length > 0 || !root.appState.usb_service
                     type: Kirigami.MessageType.Warning
-                    text: "Einmalig im Terminal (Arch/Omarchy):  pacman -S libimobiledevice ideviceinstaller usbmuxd  – danach „Erneut prüfen“."
+                    text: "usbmuxd einmalig im Terminal installieren:\nUbuntu/Debian/Mint:  sudo apt install usbmuxd\nFedora:  sudo dnf install usbmuxd\nArch/Omarchy:  sudo pacman -S usbmuxd\nDanach iPhone anschließen und OpenDock neu starten."
                 }
                 RowLayout {
                     Controls.Button { text: "Werkzeug-Ordner wählen …"; onClicked: { const d = core.chooseFolder("Ordner mit den Gerätewerkzeugen"); if (d) { ob.cfg.tools_dir = d; ob.save() } } }

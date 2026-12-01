@@ -86,7 +86,7 @@ for f in "$C/Frameworks/"*.dylib; do
 done
 
 echo "4/6 Lizenztexte der Bibliotheken"
-for formula in libplist libimobiledevice-glue libusbmuxd libimobiledevice ideviceinstaller libzip openssl@3; do
+for formula in libtatsu libplist libimobiledevice-glue libusbmuxd libimobiledevice ideviceinstaller libzip openssl@3; do
     dir="$BREW/opt/$formula"
     [ -d "$dir" ] || continue
     mkdir -p "$C/Resources/licenses/$formula"

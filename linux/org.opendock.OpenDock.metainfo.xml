@@ -8,5 +8,9 @@
   <description>
     <p>Backups, laufende Sicherung einzelner oder aller App-Daten, Export von Fotos, Nachrichten und Kontakten sowie ein Headless-Dienst für tägliche Backups im WLAN.</p>
   </description>
+  <url type="homepage">https://github.com/d462r8hj/OpenDock</url>
+  <releases>
+    <release version="0.2.0" date="2026-12-01"/>
+  </releases>
   <launchable type="desktop-id">org.opendock.OpenDock.desktop</launchable>
 </component>
