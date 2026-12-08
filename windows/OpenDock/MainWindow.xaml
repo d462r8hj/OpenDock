@@ -20,7 +20,7 @@
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Entdecken" Tag="discover" Icon="Flag" />
                 <NavigationViewItem x:Name="DevicesItem" Content="Geräte" Tag="devices" Icon="CellPhone" />
-                <NavigationViewItem x:Name="BackupsItem" Content="Datensicherungen" Tag="backups" Icon="History" />
+                <NavigationViewItem x:Name="BackupsItem" Content="Datensicherungen" Tag="backups" Icon="Clock" />
                 <NavigationViewItemHeader Content="AUTOMATIK" />
                 <NavigationViewItem Content="Regeln &amp; Zeitplan" Tag="automation" Icon="Calendar" />
                 <NavigationViewItem Content="Headless &amp; Docker" Tag="headless" Icon="Remote" />

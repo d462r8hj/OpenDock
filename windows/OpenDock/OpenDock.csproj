@@ -15,6 +15,10 @@
     <!-- Ohne MSIX-Paket und mit eingebetteter Windows App SDK: entpacken und starten. -->
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Damit „dotnet build/publish“ ohne installiertes Visual Studio die Ressourcendateien (PRI) erzeugt. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Das Repository nutzt SHA-256-Objekte, die das .NET-SDK nicht lesen kann. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <SelfContained>true</SelfContained>
     <Version>0.2.0</Version>
     <Product>OpenDock</Product>

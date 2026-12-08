@@ -93,7 +93,7 @@ public sealed partial class MainWindow : Window
         BackupsItem.Content = $"Datensicherungen ({_state?["backups"]?.AsArray().Count ?? 0})";
         var missing = _state?["tools_missing"]?.AsArray().Count ?? 0;
         if (missing > 0)
-            ShowBanner("Die Gerätewerkzeuge fehlen im Programmordner. Bitte das fertige Paket (bundle.ps1) verwenden.", InfoBarSeverity.Warning);
+            ShowBanner("Die Gerätewerkzeuge (libimobiledevice) fehlen. Bitte in den Ordner „tools“ neben OpenDockUI.exe legen oder in den PATH aufnehmen.", InfoBarSeverity.Warning);
         else if (!Core.AppleDriverInstalled())
             ShowBanner("Für USB-Verbindungen fehlt der Apple-Gerätetreiber. Bitte die App „Apple-Geräte“ aus dem Microsoft Store oder iTunes installieren (darf aus Lizenzgründen nicht mitgeliefert werden).", InfoBarSeverity.Informational);
         else if (devices.Count == 0)

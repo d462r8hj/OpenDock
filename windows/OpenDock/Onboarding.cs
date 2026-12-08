@@ -60,7 +60,7 @@ public sealed partial class MainWindow
                 }
                 break;
             case 1:
-                ObBody.Children.Add(Text("OpenDock nutzt die freien libimobiledevice-Werkzeuge (im Paket enthalten) und Apples USB-Treiber."));
+                ObBody.Children.Add(Text("OpenDock nutzt die freien libimobiledevice-Werkzeuge (Ordner „tools“ neben OpenDockUI.exe oder im PATH) und Apples USB-Treiber."));
                 foreach (var t in _state?["tools"]?.AsArray() ?? new JsonArray())
                 {
                     var found = t!["found"]!.GetValue<bool>();

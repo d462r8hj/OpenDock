@@ -28,6 +28,7 @@ Alle genannten Lizenzen sind mit der GPL-3.0 vereinbar.
   mitgelieferten Versionen herunter und legt sie neben das Paket (Ordner `sources/`). Die
   Release-Skripte (`packaging/macos/bundle.sh`, `windows/bundle.ps1`) rufen es automatisch auf,
   sodass Programm und Quelltext gemeinsam verteilt werden (GPL §6a / LGPL §6).
+  Das Windows-ZIP enthält die Gerätewerkzeuge standardmäßig nicht; nur mit `-ToolsZip` kommen sie samt Quelltext hinzu.
 * **Austauschbarkeit (LGPL):** Die Bibliotheken liegen als eigene dynamische Bibliotheken bzw.
   Programme im Paket und können durch eigene Builds ersetzt werden.
 * **Nicht mitgeliefert:** Apples USB-Treiber für Windows („Apple Mobile Device Support“) ist

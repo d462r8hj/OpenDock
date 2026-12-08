@@ -16,7 +16,7 @@ git clone git@github.com:d462r8hj/OpenDock.git && cd OpenDock
 | Rust-Kern (`src/`): Backups, App-Daten-Versionen, Regeln, Dienst, JSON-Schnittstelle | ✅ macOS | ✅ mit nachgebauten Backups (`tools/make_fake_backup.py`), ❌ echtes iPhone |
 | macOS-Oberfläche (`macos/`, SwiftUI) | ✅ | ✅ Bildschirmfotos, ❌ echtes iPhone |
 | Linux-Oberfläche (`linux/`, Qt 6 + Kirigami) | ❌ | ❌ |
-| Windows-Oberfläche (`windows/OpenDock`, WinUI 3) | ❌ | ❌ |
+| Windows-Oberfläche (`windows/OpenDock`, WinUI 3) | ✅ 8.12.2026 | ✅ Start und Navigation mit Test-Backup, ❌ echtes iPhone |
 | Pakete (DMG, PKGBUILD, Flatpak, Windows-ZIP) | ❌ | ❌ |
 | Docker-Container (`docker/`) | ❌ | ❌ |
 
@@ -90,7 +90,7 @@ Voraussetzungen: Rust (MSVC) mit Visual-Studio-C++-Buildtools, .NET-8-SDK, App �
 
 - [ ] **W1 Kern bauen und testen:** `cargo build --release; cargo test`. Pfade/Prozessaufrufe in
       `src/device.rs` und `src/rules.rs` (RunCommand über `cmd /C`) prüfen.
-- [ ] **W2 Oberfläche bauen:** `dotnet build windows\OpenDock -c Release -p:Platform=x64`.
+- [x] **W2 Oberfläche bauen:** `dotnet build windows\OpenDock -c Release -p:Platform=x64`.
       Erwartbar: XAML-/C#-Fehler (noch nie gebaut). Beheben, bis `OpenDockUI.exe` startet.
 - [ ] **W3 App-Symbol:** `assets/org.opendock.OpenDock.png` in eine `.ico` umwandeln
       (z. B. `magick org.opendock.OpenDock.png -define icon:auto-resize=256,64,48,32,16 OpenDock.ico`),

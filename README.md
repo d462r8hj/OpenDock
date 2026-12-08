@@ -30,7 +30,7 @@ Backup datiert archivieren · alte Versionen aufräumen · eigenen Befehl ausfü
 |---|---|---|---|
 | macOS | SwiftUI | `macos/` – wird von `cargo build` mitgebaut | `packaging/macos/bundle.sh` → `OpenDock.app` als DMG |
 | Linux (KDE, Omarchy, Hyprland, GNOME …) | Qt 6 + Kirigami | `linux/` (CMake) | Arch/Omarchy: `packaging/arch/PKGBUILD` (`makepkg -si`), sonst Flatpak `packaging/flatpak/` |
-| Windows | WinUI 3 | `windows/OpenDock/` (.NET 8) | `windows/bundle.ps1` → ZIP |
+| Windows | WinUI 3 | `windows/OpenDock/` (.NET 8) | `windows/bundle.ps1` → ZIP (ohne Gerätewerkzeuge) |
 
 Der Kern (`opendock`, Rust) erledigt alles Fachliche – Backups, App-Daten-Versionen,
 Regeln, Headless-Dienst – und gibt den Oberflächen die Daten als JSON (`opendock api …`,
@@ -108,8 +108,10 @@ Der Container nutzt `netmuxd`, um Geräte im WLAN zu finden, und braucht dafür
 ## Grenzen dieser Version
 
 - Getestet wurde ohne echtes Gerät (mit nachgebauten Backups, siehe `tools/`).
-- Gebaut und angesehen wurde hier nur die macOS-Oberfläche; Linux- und Windows-Oberfläche
-  sowie die Paket-Skripte sind geschrieben, aber noch nicht auf diesen Systemen gebaut.
+- macOS- und Windows-Oberfläche wurden gebaut und angesehen; die Linux-Oberfläche und ihre
+  Paket-Skripte sind geschrieben, aber noch nicht auf diesem System gebaut.
+- Das Windows-ZIP (siehe [Releases](https://github.com/d462r8hj/OpenDock/releases)) enthält die
+  libimobiledevice-Werkzeuge nicht: in den Ordner `tools` neben `OpenDockUI.exe` legen oder in den PATH.
 - App-Daten werden in Ordner wiederhergestellt; das Zurückspielen einzelner
   App-Daten direkt aufs Gerät ist noch nicht eingebaut (ganze Backups schon).
 - Vorschaubilder für Fotos (auch HEIC) zeigt die macOS-Oberfläche; Linux und Windows listen Fotos nur.
