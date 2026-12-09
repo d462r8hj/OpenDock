@@ -102,7 +102,7 @@ Voraussetzungen: Rust (MSVC) mit Visual-Studio-C++-Buildtools, .NET-8-SDK, App �
       `windows\bundle.ps1` ist eine Schätzung), Ausgabeformate gegen `src/device.rs` prüfen.
 - [ ] **W6 Echtes iPhone:** koppeln, Backup, App-Daten-Versionen, Wiederherstellen in Ordner.
       Store-Link für „Apple-Geräte“ in `Onboarding.cs` prüfen.
-- [ ] **W7 Paket:** `powershell -ExecutionPolicy Bypass -File windows\bundle.ps1` → ZIP auf einem
+- [~] **W7 Paket:** MSI-Installer (`windows\make-msi.ps1`, 9.12.2026) gebaut und geprüft, noch nicht auf einem frischen Windows installiert. Ursprünglich: `powershell -ExecutionPolicy Bypass -File windows\bundle.ps1` → ZIP auf einem
       frischen Windows testen. Optional MSIX oder Installer (Inno Setup/WiX) ergänzen.
 - [ ] **W8 Headless:** `opendock.exe daemon` als geplante Aufgabe oder Dienst einrichten und dokumentieren.
 

@@ -30,7 +30,7 @@ Backup datiert archivieren · alte Versionen aufräumen · eigenen Befehl ausfü
 |---|---|---|---|
 | macOS | SwiftUI | `macos/` – wird von `cargo build` mitgebaut | `packaging/macos/bundle.sh` → `OpenDock.app` als DMG |
 | Linux (KDE, Omarchy, Hyprland, GNOME …) | Qt 6 + Kirigami | `linux/` (CMake) | Arch/Omarchy: `packaging/arch/PKGBUILD` (`makepkg -si`), sonst Flatpak `packaging/flatpak/` |
-| Windows | WinUI 3 | `windows/OpenDock/` (.NET 8) | `windows/bundle.ps1` → ZIP (ohne Gerätewerkzeuge) |
+| Windows | WinUI 3 | `windows/OpenDock/` (.NET 8) | `windows/bundle.ps1` → ZIP, `windows/make-msi.ps1` → MSI-Installer (WiX 5; beide ohne Gerätewerkzeuge) |
 
 Der Kern (`opendock`, Rust) erledigt alles Fachliche – Backups, App-Daten-Versionen,
 Regeln, Headless-Dienst – und gibt den Oberflächen die Daten als JSON (`opendock api …`,
