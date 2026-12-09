@@ -84,6 +84,19 @@ Voraussetzungen: `sudo pacman -S rust cmake extra-cmake-modules qt6-base qt6-dec
       Parametern aus `entrypoint.sh`, Gerät wird im WLAN gefunden (Kopplungsdatei in `data/lockdown`),
       tägliches Backup läuft (`docker compose logs -f`).
 
+- [ ] **L9 Kürzel und Bedienung nach KDE-/GNOME-Richtlinien** (Issue #3): Strg+Q beenden, Strg+, Einstellungen,
+      Strg+F suchen, Strg+W Fenster schließen, F5 aktualisieren, F1 Hilfe, Strg+1…9 Bereiche wie unter Windows
+      (Windows-Kürzel siehe PR #5, `windows/OpenDock`). Kürzel dürfen beim Tippen in Feldern nicht greifen.
+      Menü: unter KDE Hamburger- bzw. Menüleiste nach Kirigami-Art, Einstellungen als eigene Seite.
+- [ ] **L10 Barrierefreiheit und Anzeige:** mit Orca (GNOME) und unter KDE durchgehen (Namen von Listenzeilen,
+      Schaltflächen, Fortschritt), nur Tastatur, HiDPI und gebrochene Skalierung, hoher Kontrast, hell/dunkel
+      und Akzentfarbe vom Desktop, Wayland und X11.
+- [ ] **L11 Dateidialoge und Mitteilungen** über die XDG-Portale (auch im Flatpak), Backup-fertig-Meldungen
+      als Desktop-Benachrichtigung (D-Bus).
+- [ ] **L12 Entscheidung GNOME/KDE:** Kirigami-Oberfläche unter GNOME ansehen. Wenn sie dort fremd wirkt:
+      zweite Oberfläche mit GTK 4 + libadwaita (`gtk4-rs`, Kern direkt als Rust-Crate) vorschlagen, wie bei
+      Recipe-Journal und Kintree geplant. Entscheidung hier und in Issue #3 festhalten.
+
 ## 🪟 Windows 10/11
 
 Voraussetzungen: Rust (MSVC) mit Visual-Studio-C++-Buildtools, .NET-8-SDK, App „Apple-Geräte“ aus dem Microsoft Store.
