@@ -18,6 +18,7 @@ public sealed partial class MainWindow
     {
         _obStep = Math.Clamp(step, 0, ObTitles.Length - 1);
         OnboardingPanel.Visibility = Visibility.Visible;
+        Nav.Visibility = Visibility.Collapsed;   // Seite dahinter für Tastatur und Screenreader ausblenden
         Banner.IsOpen = false;
         if (ObSteps.Items.Count == 0) foreach (var t in ObTitles) ObSteps.Items.Add(t);
         ObSteps.SelectionChanged -= ObSteps_SelectionChanged;
@@ -155,6 +156,7 @@ public sealed partial class MainWindow
     {
         _obTimer?.Stop();
         OnboardingPanel.Visibility = Visibility.Collapsed;
+        Nav.Visibility = Visibility.Visible;
         await Core.Api(new[] { "finish-onboarding" });
         await Refresh(autoOpen: true);
     }

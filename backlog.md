@@ -92,17 +92,25 @@ Voraussetzungen: Rust (MSVC) mit Visual-Studio-C++-Buildtools, .NET-8-SDK, App �
       `src/device.rs` und `src/rules.rs` (RunCommand über `cmd /C`) prüfen.
 - [x] **W2 Oberfläche bauen:** `dotnet build windows\OpenDock -c Release -p:Platform=x64`.
       Erwartbar: XAML-/C#-Fehler (noch nie gebaut). Beheben, bis `OpenDockUI.exe` startet.
-- [ ] **W3 App-Symbol:** `assets/org.opendock.OpenDock.png` in eine `.ico` umwandeln
-      (z. B. `magick org.opendock.OpenDock.png -define icon:auto-resize=256,64,48,32,16 OpenDock.ico`),
-      als `<ApplicationIcon>` in `OpenDock.csproj` eintragen und im Fenster (`AppWindow.SetIcon`) setzen.
-- [ ] **W4 Bildschirmfoto:** `opendock.exe --screenshot C:\temp\od.png` muss ein Bild schreiben, ohne
+- [x] **W3 App-Symbol (9.12.2026):** `windows\tools\make-ico.ps1` erzeugt `Assets\app.ico` (16–256 px) und
+      `logo.png`; als `<ApplicationIcon>`, im Fenster (`AppWindow.SetIcon`), in der Titelleiste und unter
+      „Installierte Apps“ (MSI `ARPPRODUCTICON`).
+- [x] **W3b Windows-Feinschliff (9.12.2026):** folgt dem Farbschema von Windows (hell, dunkel, hoher Kontrast)
+      statt fest dunkler Farben; Titelleiste im Fenster; Tastenkürzel F5/Strg+R, Strg+B, Strg+1…4, Strg+,,
+      Esc, F1 (Übersicht); Leerzustand „Kein iPhone verbunden“ mit Anleitung; neue Geräte erscheinen von
+      selbst (Abfrage alle 5 s); Screenreader-Namen für Listeneinträge, Überschriften, Häkchen; Telefon-
+      Abbildungen sind für Screenreader ausgeblendet; nur eine Aufgabe gleichzeitig.
+      Offen: Durchgang mit der Sprachausgabe und echtem hohen Kontrast; „Entf“ hat noch nichts zu löschen.
+- [x] **W4 Bildschirmfoto (9.12.2026):** `opendock.exe --screenshot C:\temp\od.png` muss ein Bild schreiben, ohne
       den Fokus zu stehlen (`ShowInBackground` in `MainWindow.xaml.cs`). Einrichtung und
-      „Kein Gerät verbunden“ prüfen.
+      „Kein Gerät verbunden“ prüfen. Für Tests: `OPENDOCK_PAGE` (devices, backups, automation, headless,
+      overview, messages, appdata) und `OPENDOCK_THEME=Light|Dark`.
 - [ ] **W5 Gerätewerkzeuge:** passenden Windows-Build von libimobiledevice finden (die Adresse in
       `windows\bundle.ps1` ist eine Schätzung), Ausgabeformate gegen `src/device.rs` prüfen.
 - [ ] **W6 Echtes iPhone:** koppeln, Backup, App-Daten-Versionen, Wiederherstellen in Ordner.
       Store-Link für „Apple-Geräte“ in `Onboarding.cs` prüfen.
-- [~] **W7 Paket:** MSI-Installer (`windows\make-msi.ps1`, 9.12.2026) gebaut und geprüft, noch nicht auf einem frischen Windows installiert. Ursprünglich: `powershell -ExecutionPolicy Bypass -File windows\bundle.ps1` → ZIP auf einem
+- [~] **W7 Paket:** MSI-Installer (`windows\make-msi.ps1`) gebaut, geprüft und am 9.12.2026 auf Windows 11
+      installiert (Programme, Startmenü, „Installierte Apps“ mit Symbol, App startet). Offen: frisches Windows ohne Entwicklungswerkzeuge, Deinstallation. Ursprünglich: `powershell -ExecutionPolicy Bypass -File windows\bundle.ps1` → ZIP auf einem
       frischen Windows testen. Optional MSIX oder Installer (Inno Setup/WiX) ergänzen.
 - [ ] **W8 Headless:** `opendock.exe daemon` als geplante Aufgabe oder Dienst einrichten und dokumentieren.
 

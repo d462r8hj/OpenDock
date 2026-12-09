@@ -3,7 +3,7 @@
 #   dotnet tool install --global wix --version 5.0.2
 #   wix extension add -g WixToolset.UI.wixext/5.0.2
 # Aufruf aus dem Projektordner:  powershell -ExecutionPolicy Bypass -File windows\make-msi.ps1 [Version]
-param([string]$Version = "0.2.0", [string]$Wix = "wix", [string]$Platform = "x64")
+param([string]$Version = "0.2.1", [string]$Wix = "wix", [string]$Platform = "x64")
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path "$PSScriptRoot\..").Path
 $Dist = Join-Path $Root "dist\OpenDock-windows-$Platform"

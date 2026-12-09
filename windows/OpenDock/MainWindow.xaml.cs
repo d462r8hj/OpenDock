@@ -1,4 +1,4 @@
-// Hauptfenster der Windows-Oberfläche.
+﻿// Hauptfenster der Windows-Oberfläche.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,12 +19,19 @@ using Windows.Storage.Streams;
 
 namespace OpenDock;
 
-public record KV(string Key, string Value);
-public record ChatVm(int Id, string Title, string Sub);
-public record MessageVm(string Text, HorizontalAlignment Align, Brush Brush);
-public record AppVm(string Bundle, string Name, bool Tracked);
-public record VersionVm(string File, string Text);
-public record DeviceVm(string Udid, string Name, string Sub, string Caption, Thickness Border, string Dir);
+// ToString() ist der Name, den Screenreader für einen Listeneintrag vorlesen.
+public record KV(string Key, string Value) { public override string ToString() => $"{Key}: {Value}"; }
+public record ChatVm(int Id, string Title, string Sub) { public override string ToString() => $"{Title}, {Sub}"; }
+public record MessageVm(string Text, HorizontalAlignment Align, Brush Brush, Brush Foreground, bool FromMe)
+{
+    public override string ToString() => (FromMe ? "Ich: " : "") + Text;
+}
+public record AppVm(string Bundle, string Name, bool Tracked) { public override string ToString() => Name; }
+public record VersionVm(string File, string Text) { public override string ToString() => Text; }
+public record DeviceVm(string Udid, string Name, string Sub, string Caption, Thickness Border, string Dir)
+{
+    public override string ToString() => $"{Name}, {Sub}, {Caption}";
+}
 
 public sealed partial class MainWindow : Window
 {
@@ -35,20 +42,31 @@ public sealed partial class MainWindow : Window
     string _section = "devices";
     bool _onboardingChecked;
     int _obStep;
+    bool _busy;
+    string _stateKey = "";
+    readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromSeconds(5) };
 
     public MainWindow(string? screenshot)
     {
         _shot = screenshot;
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
+        AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico"));
         Nav.SelectedItem = DevicesItem;
+        AddShortcuts();
+        // neu angeschlossene Geräte erscheinen von selbst
+        _poll.Tick += async (_, _) => await Poll();
+        if (_shot == null) _poll.Start();
         Root.Loaded += async (_, _) =>
         {
             var page = Environment.GetEnvironmentVariable("OPENDOCK_PAGE") ?? "";
             await Refresh(autoOpen: page is "" or "overview" or "messages" or "appdata");
             if (page == "messages") DevicePivot.SelectedIndex = 1;
             if (page == "appdata") DevicePivot.SelectedIndex = 2;
+            if (page == "backups") Nav.SelectedItem = BackupsItem;
+            if (page is "automation" or "headless") SelectNav(page);
             if (_shot != null) await Capture(_shot);
         };
     }
@@ -66,7 +84,12 @@ public sealed partial class MainWindow : Window
 
     async Task Capture(string path)
     {
+        // nur für Tests: Farbschema erzwingen (OPENDOCK_THEME=Light|Dark)
+        if (Enum.TryParse<ElementTheme>(Environment.GetEnvironmentVariable("OPENDOCK_THEME"), out var theme)) Root.RequestedTheme = theme;
         await Task.Delay(2500);                        // ≈120 Bilder
+        // Mica ist für RenderTargetBitmap durchsichtig: für das Bild die Grundfarbe malen
+        Root.Background = new SolidColorBrush(Root.ActualTheme == ElementTheme.Light ? ColorHelper.FromArgb(255, 243, 243, 243) : ColorHelper.FromArgb(255, 32, 32, 32));
+        await Task.Delay(300);
         var rtb = new RenderTargetBitmap();
         await rtb.RenderAsync(Root);
         var pixels = await rtb.GetPixelsAsync();
@@ -89,6 +112,7 @@ public sealed partial class MainWindow : Window
         try { _state = await Core.Api(new[] { "state" }); }
         catch (Exception e) { ShowBanner("OpenDock-Kern nicht erreichbar: " + e.Message, InfoBarSeverity.Error); return; }
         var devices = _state?["devices"]?.AsArray() ?? new JsonArray();
+        _stateKey = StateKey(_state);
         DevicesItem.Content = $"Geräte ({devices.Count})";
         BackupsItem.Content = $"Datensicherungen ({_state?["backups"]?.AsArray().Count ?? 0})";
         var missing = _state?["tools_missing"]?.AsArray().Count ?? 0;
@@ -110,6 +134,20 @@ public sealed partial class MainWindow : Window
         if (autoOpen && devices.Count == 1) await OpenDevice(devices[0]!);
     }
 
+    static string StateKey(JsonNode? s) =>
+        string.Join("|", (s?["devices"]?.AsArray() ?? new JsonArray()).Select(d => d?["udid"] + ":" + d?["conn"]))
+        + "#" + (s?["backups"]?.AsArray().Count ?? 0) + "#" + (s?["tools_missing"]?.AsArray().Count ?? 0);
+
+    /// Prüft im Hintergrund, ob ein Gerät dazugekommen oder weg ist; lädt nur dann neu.
+    async Task Poll()
+    {
+        if (_busy || OnboardingPanel.Visibility == Visibility.Visible || DevicePanel.Visibility == Visibility.Visible) return;
+        if (_section is not ("devices" or "backups" or "discover")) return;
+        JsonNode? s;
+        try { s = await Core.Api(new[] { "state" }); } catch { return; }
+        if (StateKey(s) != _stateKey) await Refresh(autoOpen: true);
+    }
+
     void ShowBanner(string text, InfoBarSeverity sev) { Banner.Message = text; Banner.Severity = sev; Banner.IsOpen = true; }
 
     void ShowSection(string s)
@@ -124,7 +162,44 @@ public sealed partial class MainWindow : Window
             DeviceGrid.ItemsSource = (_state?["devices"]?.AsArray() ?? new JsonArray()).Select(d => new DeviceVm(d!["udid"]!.ToString(), d["name"]!.ToString(), $"{d["model"]} - iOS {d["ios"]}", d["conn"]!.ToString(), new Thickness(1), "")).ToList();
         if (s == "automation") BuildAutomation();
         if (s == "headless") BuildHeadless();
+        UpdateEmptyState();
     }
+
+    void UpdateEmptyState()
+    {
+        var listSection = _section is "devices" or "backups" or "discover";
+        var empty = listSection && DeviceGrid.ItemsSource is System.Collections.ICollection { Count: 0 };
+        EmptyPanel.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        if (!empty) return;
+        EmptySteps.Children.Clear();
+        if (_section == "backups")
+        {
+            EmptyIcon.Glyph = "\uE81C";
+            EmptyTitle.Text = "Noch keine Datensicherungen";
+            EmptyText.Text = "Sobald du ein Gerät sicherst, erscheint die Datensicherung hier. Mit einem Klick öffnest du ihren Ordner.";
+            EmptyHelp.Visibility = Visibility.Collapsed;
+            return;
+        }
+        EmptyIcon.Glyph = "\uE8EA";
+        EmptyTitle.Text = "Kein iPhone oder iPad verbunden";
+        EmptyHelp.Visibility = Visibility.Visible;
+        var toolsMissing = (_state?["tools_missing"]?.AsArray().Count ?? 0) > 0;
+        if (toolsMissing)
+            EmptyText.Text = "Die Gerätewerkzeuge (libimobiledevice) fehlen. Lege sie in den Ordner „tools“ neben OpenDockUI.exe oder nimm sie in den PATH auf – die Einrichtung erklärt, wie.";
+        else if (!Core.AppleDriverInstalled())
+            EmptyText.Text = "Für USB-Verbindungen fehlt Apples Gerätetreiber. Installiere die App „Apple-Geräte“ aus dem Microsoft Store.";
+        else
+            EmptyText.Text = "OpenDock erkennt dein Gerät automatisch, sobald es verbunden ist.";
+        var n = 1;
+        foreach (var step in new[] { "iPhone oder iPad per USB anschließen", "Gerät entsperren", "Auf dem Gerät „Vertrauen“ tippen und den Code eingeben", "Für Sicherungen im WLAN: danach „WLAN einschalten“ wählen" })
+            EmptySteps.Children.Add(new TextBlock { Text = $"{n++}.  {step}", TextWrapping = TextWrapping.Wrap });
+        // der Leerzustand erklärt es schon – das Banner nicht doppelt zeigen
+        Banner.IsOpen = false;
+    }
+
+    async void Refresh_Click(object sender, RoutedEventArgs e) => await Refresh(autoOpen: true);
+
+    void EmptyHelp_Click(object sender, RoutedEventArgs e) => ShowOnboarding(1);
 
     async Task OpenDevice(JsonNode d)
     {
@@ -132,6 +207,7 @@ public sealed partial class MainWindow : Window
         var udid = d["udid"]!.ToString();
         DeviceGrid.Visibility = Visibility.Collapsed;
         TextPanel.Visibility = Visibility.Collapsed;
+        EmptyPanel.Visibility = Visibility.Collapsed;
         DevicePanel.Visibility = Visibility.Visible;
         DevName.Text = d["name"]?.ToString();
         DevSub.Text = $"{d["model"]} - iOS {d["ios"]}";
@@ -192,11 +268,14 @@ public sealed partial class MainWindow : Window
     {
         if (ChatList.SelectedItem is not ChatVm c || _device == null) return;
         var msgs = await Core.Api(new[] { "messages", _device["udid"]!.ToString(), c.Id.ToString() });
-        var me = new SolidColorBrush(ColorHelper.FromArgb(255, 41, 133, 255));
-        var other = new SolidColorBrush(ColorHelper.FromArgb(255, 77, 77, 77));
+        var res = Application.Current.Resources;
+        var me = (Brush)res["AccentFillColorDefaultBrush"];
+        var meText = (Brush)res["TextOnAccentFillColorPrimaryBrush"];
+        var other = (Brush)res["BubbleBrush"];
+        var otherText = (Brush)res["TextFillColorPrimaryBrush"];
         MessageList.ItemsSource = msgs?.AsArray().Select(m => m!["from_me"]!.GetValue<bool>()
-            ? new MessageVm(m["text"]!.ToString(), HorizontalAlignment.Right, me)
-            : new MessageVm(m["text"]!.ToString(), HorizontalAlignment.Left, other)).ToList();
+            ? new MessageVm(m["text"]!.ToString(), HorizontalAlignment.Right, me, meText, true)
+            : new MessageVm(m["text"]!.ToString(), HorizontalAlignment.Left, other, otherText, false)).ToList();
     }
 
     async void AppList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -237,6 +316,13 @@ public sealed partial class MainWindow : Window
     }
 
     async Task RunJob(string title, string[] args)
+    {
+        if (_busy) { ShowBanner("Es läuft bereits eine Aufgabe.", InfoBarSeverity.Informational); return; }
+        _busy = true;
+        try { await RunJobCore(title, args); } finally { _busy = false; }
+    }
+
+    async Task RunJobCore(string title, string[] args)
     {
         StatusBar.Visibility = Visibility.Visible;
         JobTitle.Text = title;

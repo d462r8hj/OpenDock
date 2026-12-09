@@ -20,12 +20,18 @@
     <!-- Das Repository nutzt SHA-256-Objekte, die das .NET-SDK nicht lesen kann. -->
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <SelfContained>true</SelfContained>
-    <Version>0.2.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>0.2.1</Version>
     <Product>OpenDock</Product>
     <Copyright>OpenDock-Mitwirkende, GPL-3.0-or-later</Copyright>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.*" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- App-Symbol (erzeugt mit windows\tools\make-ico.ps1) -->
+    <Content Include="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\logo.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
