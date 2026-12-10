@@ -20,9 +20,14 @@ fn main() {
     if !pkg.join("Package.swift").exists() {
         return;
     }
-    // OUT_DIR = target/<profil>/build/opendock-…/out  →  target/<profil>
+    // OUT_DIR liegt unter target/<profil>/build/…; die Tiefe darunter hängt von der Cargo-Version ab.
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    let profile_dir = out.ancestors().nth(3).unwrap().to_path_buf();
+    let profile_dir = out
+        .ancestors()
+        .find(|p| p.file_name().is_some_and(|n| n == "build"))
+        .and_then(|p| p.parent())
+        .expect("Cargo-Ausgabeordner nicht erkannt")
+        .to_path_buf();
     let scratch = profile_dir.join("swift-ui");
     let release = std::env::var("PROFILE").map(|p| p == "release").unwrap_or(false);
     let conf = if release { "release" } else { "debug" };

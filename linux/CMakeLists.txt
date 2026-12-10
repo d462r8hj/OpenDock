@@ -32,6 +32,7 @@ qt_add_qml_module(opendock-qt
         qml/HeadlessPage.qml
         qml/OnboardingPage.qml
         qml/PhoneArt.qml
+        qml/Avatar.qml
 )
 
 target_link_libraries(opendock-qt PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Widgets)

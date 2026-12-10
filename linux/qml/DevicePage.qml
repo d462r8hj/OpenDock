@@ -101,10 +101,13 @@ RowLayout {
 
         // Werkzeuge
         Controls.ScrollView {
+            id: toolsView
+            contentWidth: availableWidth
             GridLayout {
-                width: parent ? parent.width - Kirigami.Units.gridUnit * 2 : 0
+                width: toolsView.availableWidth - Kirigami.Units.gridUnit * 2
                 x: Kirigami.Units.gridUnit
-                columns: 2
+                columns: width > 620 ? 2 : 1
+                uniformCellWidths: true
                 Repeater {
                     model: [
                         ["Sichern", "Alle Daten des Geräts sichern", "document-save", ["backup"]],
@@ -156,7 +159,7 @@ RowLayout {
                     root.refresh()
                 }
             }
-            Controls.Label { Kirigami.FormData.label: "Speicherort:"; text: root.state.backup_root || "" }
+            Controls.Label { Kirigami.FormData.label: "Speicherort:"; text: root.appState.backup_root || "" }
         }
     }
 

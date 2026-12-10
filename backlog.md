@@ -31,6 +31,35 @@ Wichtig für alle Systeme:
 
 ---
 
+## 📌 Nächstes Mal auf dem Mac (nach `git pull`)
+
+Sag Claude im Projektordner: **„Arbeite den Abschnitt ‚Nächstes Mal auf dem Mac‘ aus backlog.md ab.“**
+
+Vorbereitung:
+```sh
+git pull
+brew install libimobiledevice ideviceinstaller
+```
+Auf dem Mac muss Git mit dem Konto `d462r8hj` pushen dürfen (eigener SSH-Schlüssel bzw. `gh auth login`).
+
+- [ ] **N1 DMG aus dem Release prüfen:** `OpenDock-macOS-arm64.dmg` von der
+      [Release-Seite](https://github.com/d462r8hj/OpenDock/releases/latest) im Browser laden (damit die
+      Gatekeeper-Sperre greift), installieren, „Dennoch öffnen“. Anleitung im README korrigieren, falls sie abweicht.
+- [ ] **N2 Ohne Homebrew prüfen:** auf einem Mac oder Benutzerkonto ohne Homebrew starten (siehe M4).
+- [ ] **N3 Oberfläche ansehen:** Einrichtung, „Kein Gerät verbunden“ und mit Test-Backup
+      (`tools/make_fake_backup.py`) alle Seiten.
+- [ ] **N4 Echtes iPhone:** M1 → M2 → M3. Das ist der wichtigste offene Test für **alle** Systeme.
+- [ ] **N5 Ältere und Intel-Macs:** Das CI-DMG läuft nur auf Apple-Chips ab macOS 15
+      (Homebrew-Bibliotheken des Bau-Rechners). `Info.plist` nennt noch 14.0. Mit M5 beheben.
+- [ ] **N6 Signieren und beglaubigen** (M7, Apple-Developer-ID nötig). Zertifikate nie ins Repository legen;
+      für die CI als GitHub-Secrets hinterlegen.
+- [ ] **N7 Neue Version veröffentlichen**, wenn etwas geändert wurde: Version in `Cargo.toml`,
+      `linux/CMakeLists.txt`, `packaging/arch/PKGBUILD` und `linux/org.opendock.OpenDock.metainfo.xml`
+      anheben, `packaging/release-notes.md` anpassen, dann `git tag v0.2.1 && git push origin main v0.2.1`.
+      GitHub Actions baut alle Pakete und legt das Release an.
+
+---
+
 ## 🍎 macOS
 
 Voraussetzungen: Xcode oder Command Line Tools, Rust, Homebrew (nur auf dem Bau-Rechner).
@@ -62,7 +91,7 @@ Voraussetzungen: Xcode oder Command Line Tools, Rust, Homebrew (nur auf dem Bau-
 
 ## 🐧 Linux (Arch/Omarchy, KDE)
 
-Voraussetzungen: `sudo pacman -S rust cmake extra-cmake-modules qt6-base qt6-declarative kirigami qqc2-desktop-style libimobiledevice ideviceinstaller usbmuxd`
+Voraussetzungen: `sudo pacman -S rust cmake extra-cmake-modules qt6-base qt6-declarative kirigami qqc2-desktop-style libimobiledevice usbmuxd` (`ideviceinstaller` liegt im AUR; das OpenDock-Paket baut es selbst mit)
 
 - [ ] **L1 Kern bauen und testen:** `cargo build --release && cargo test`.
 - [ ] **L2 Oberfläche bauen:** `cmake -S linux -B linux/build && cmake --build linux/build`.

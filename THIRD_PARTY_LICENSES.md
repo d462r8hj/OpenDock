@@ -8,6 +8,7 @@ gebundene Bibliotheken und behalten ihre eigenen Lizenzen.
 | Komponente | Lizenz | Quelltext |
 |---|---|---|
 | libplist | LGPL-2.1-or-later | https://github.com/libimobiledevice/libplist |
+| libtatsu | LGPL-2.1-or-later | https://github.com/libimobiledevice/libtatsu |
 | libimobiledevice-glue | LGPL-2.1-or-later | https://github.com/libimobiledevice/libimobiledevice-glue |
 | libusbmuxd (+ iproxy) | LGPL-2.1-or-later (Werkzeuge GPL-2.0-or-later) | https://github.com/libimobiledevice/libusbmuxd |
 | libimobiledevice (idevice_id, ideviceinfo, idevicebackup2, idevicepair) | LGPL-2.1-or-later (Werkzeuge GPL-2.0-or-later) | https://github.com/libimobiledevice/libimobiledevice |
@@ -36,4 +37,5 @@ Alle genannten Lizenzen sind mit der GPL-3.0 vereinbar.
   „Apple-Geräte“ bzw. iTunes. Unter macOS und Linux wird kein solcher Treiber benötigt
   (Linux: Systemdienst `usbmuxd` aus der Distribution).
 * **Linux-Pakete:** Das Arch-/Omarchy-Paket nutzt die Bibliotheken der Distribution (deren
-  Lizenzen liegen unter `/usr/share/licenses`), das Flatpak baut sie aus dem Quelltext.
+  Lizenzen liegen unter `/usr/share/licenses`) und baut nur `ideviceinstaller` selbst mit.
+  Flatpak und AppImage bauen die Gerätewerkzeuge aus dem Quelltext.

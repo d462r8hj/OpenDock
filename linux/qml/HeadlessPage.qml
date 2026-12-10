@@ -14,8 +14,8 @@ Controls.ScrollView {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.gridUnit
             visible: true
-            type: root.state.daemon && root.state.daemon.alive ? Kirigami.MessageType.Positive : Kirigami.MessageType.Information
-            text: root.state.daemon && root.state.daemon.alive ? "Der Headless-Dienst läuft." : "Der Headless-Dienst läuft gerade nicht."
+            type: root.appState.daemon && root.appState.daemon.alive ? Kirigami.MessageType.Positive : Kirigami.MessageType.Information
+            text: root.appState.daemon && root.appState.daemon.alive ? "Der Headless-Dienst läuft." : "Der Headless-Dienst läuft gerade nicht."
         }
         Controls.Label {
             Layout.fillWidth: true

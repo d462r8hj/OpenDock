@@ -12,8 +12,8 @@ Kirigami.ApplicationWindow {
     minimumWidth: 1000
     minimumHeight: 640
 
-    property var state: ({})
-    property var devices: state.devices || []
+    property var appState: ({})
+    property var devices: appState.devices || []
     property string section: "devices"
     property var openDevice: null
     property var running: null
@@ -24,7 +24,7 @@ Kirigami.ApplicationWindow {
     function refresh() {
         const s = core.api(["state"])
         if (s.error) { lastResult = s.error; return }
-        state = s
+        appState = s
         if (!onboardingChecked) { onboardingChecked = true; onboarding = !s.onboarding_done }
         if (openDevice) openDevice = devices.find(d => d.udid === openDevice.udid) || null
         else if (devices.length === 1 && ["", "overview", "messages", "appdata", "tools", "settings"].indexOf(startPage) >= 0) openDevice = devices[0]
@@ -51,7 +51,7 @@ Kirigami.ApplicationWindow {
         actions: [
             Kirigami.Action { text: "Entdecken"; icon.name: "flag"; checked: section === "discover" && !openDevice; onTriggered: { openDevice = null; section = "discover" } },
             Kirigami.Action { text: "Geräte (" + devices.length + ")"; icon.name: "smartphone"; checked: section === "devices" && !openDevice; onTriggered: { openDevice = null; section = "devices" } },
-            Kirigami.Action { text: "Datensicherungen (" + (state.backups || []).length + ")"; icon.name: "backup"; checked: section === "backups" && !openDevice; onTriggered: { openDevice = null; section = "backups" } },
+            Kirigami.Action { text: "Datensicherungen (" + (appState.backups || []).length + ")"; icon.name: "backup"; checked: section === "backups" && !openDevice; onTriggered: { openDevice = null; section = "backups" } },
             Kirigami.Action { separator: true; text: "Automatik" },
             Kirigami.Action { text: "Regeln & Zeitplan"; icon.name: "configure"; checked: section === "automation" && !openDevice; onTriggered: { openDevice = null; section = "automation" } },
             Kirigami.Action { text: "Headless & Docker"; icon.name: "server-database"; checked: section === "headless" && !openDevice; onTriggered: { openDevice = null; section = "headless" } }
@@ -81,11 +81,11 @@ Kirigami.ApplicationWindow {
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
-                visible: !onboarding && (((state.tools_missing || []).length > 0) || state.usb_service === false || (state.devices !== undefined && devices.length === 0))
-                type: (state.tools_missing || []).length > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
-                text: (state.tools_missing || []).length > 0
+                visible: !onboarding && (((appState.tools_missing || []).length > 0) || appState.usb_service === false || (appState.devices !== undefined && devices.length === 0))
+                type: (appState.tools_missing || []).length > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                text: (appState.tools_missing || []).length > 0
                       ? "Die Gerätewerkzeuge fehlen. Das Paket bringt sie mit (Flatpak/AUR); sonst libimobiledevice, usbmuxd und ideviceinstaller installieren."
-                      : (state.usb_service === false ? "Der USB-Dienst usbmuxd läuft nicht – bitte über die Einrichtung prüfen."
+                      : (appState.usb_service === false ? "Der USB-Dienst usbmuxd läuft nicht – bitte über die Einrichtung prüfen."
                          : "Kein Gerät verbunden. iPhone per USB anschließen, entsperren und „Vertrauen“ tippen.")
                 actions: [ Kirigami.Action { text: "Einrichtung öffnen"; onTriggered: { root.onboarding = true; core.api(["reset-onboarding"]) } } ]
                 showCloseButton: true
@@ -113,14 +113,16 @@ Kirigami.ApplicationWindow {
     Component {
         id: gridComp
         Controls.ScrollView {
+            id: gridView
+            contentWidth: availableWidth
             GridLayout {
-                width: parent ? parent.width : 0
+                width: gridView.availableWidth
                 columns: Math.max(1, Math.floor(width / 280))
                 columnSpacing: Kirigami.Units.largeSpacing * 2
                 rowSpacing: Kirigami.Units.largeSpacing * 2
                 anchors.margins: Kirigami.Units.gridUnit * 2
                 Repeater {
-                    model: section === "backups" ? (state.backups || []) : devices
+                    model: section === "backups" ? (appState.backups || []) : devices
                     delegate: Controls.AbstractButton {
                         Layout.preferredWidth: 260
                         Layout.preferredHeight: 360
@@ -141,8 +143,10 @@ Kirigami.ApplicationWindow {
     Component {
         id: discoverComp
         Controls.ScrollView {
+            id: discoverView
+            contentWidth: availableWidth
             ColumnLayout {
-                width: parent ? parent.width - Kirigami.Units.gridUnit * 2 : 0
+                width: discoverView.availableWidth - Kirigami.Units.gridUnit * 2
                 x: Kirigami.Units.gridUnit
                 spacing: Kirigami.Units.largeSpacing
                 Repeater {

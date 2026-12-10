@@ -14,11 +14,11 @@ ver() { # ver <formel> <standard>
     echo "$2"
 }
 
-LIBPLIST=${LIBPLIST:-$(ver libplist 2.6.0)}
+LIBPLIST=${LIBPLIST:-$(ver libplist 2.7.0)}
 GLUE=${GLUE:-$(ver libimobiledevice-glue 1.3.1)}
-LIBUSBMUXD=${LIBUSBMUXD:-$(ver libusbmuxd 2.1.0)}
-LIBIMOBILEDEVICE=${LIBIMOBILEDEVICE:-$(ver libimobiledevice 1.3.0)}
-IDEVICEINSTALLER=${IDEVICEINSTALLER:-$(ver ideviceinstaller 1.1.1)}
+LIBUSBMUXD=${LIBUSBMUXD:-$(ver libusbmuxd 2.1.1)}
+LIBIMOBILEDEVICE=${LIBIMOBILEDEVICE:-$(ver libimobiledevice 1.4.0)}
+IDEVICEINSTALLER=${IDEVICEINSTALLER:-$(ver ideviceinstaller 1.2.0)}
 
 fetch() { # fetch <projekt> <version>
     url="https://github.com/libimobiledevice/$1/archive/refs/tags/$2.tar.gz"
@@ -33,6 +33,7 @@ fetch() { # fetch <projekt> <version>
 }
 
 fetch libplist "$LIBPLIST"
+fetch libtatsu "${LIBTATSU:-$(ver libtatsu 1.1.1)}"
 fetch libimobiledevice-glue "$GLUE"
 fetch libusbmuxd "$LIBUSBMUXD"
 fetch libimobiledevice "$LIBIMOBILEDEVICE"
