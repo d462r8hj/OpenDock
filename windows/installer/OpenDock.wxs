@@ -9,6 +9,9 @@
 
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/d462r8hj/OpenDock" />
     <Property Id="ARPHELPLINK" Value="https://github.com/d462r8hj/OpenDock/issues" />
+    <!-- Symbol unter „Installierte Apps“ -->
+    <Icon Id="OpenDockIcon" SourceFile="$(SourceDir)\Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="OpenDockIcon" />
     <WixVariable Id="WixUILicenseRtf" Value="$(LicenseRtf)" />
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
 

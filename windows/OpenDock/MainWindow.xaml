@@ -8,15 +8,24 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="Root" Background="{StaticResource WindowBrush}">
+    <Grid x:Name="Root">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <NavigationView x:Name="Nav" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed" IsSettingsVisible="True"
-                        OpenPaneLength="300" SelectionChanged="Nav_SelectionChanged" PaneTitle="OpenDock">
+        <!-- Titelleiste im Fenster (Windows 11) -->
+        <Grid x:Name="AppTitleBar" Height="32">
+            <StackPanel Orientation="Horizontal" Margin="12,0,0,0" Spacing="8" VerticalAlignment="Center">
+                <Image Source="Assets/logo.png" Width="16" Height="16" AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock Text="OpenDock" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <NavigationView x:Name="Nav" Grid.Row="1" PaneDisplayMode="Auto" IsBackButtonVisible="Collapsed" IsSettingsVisible="True"
+                        OpenPaneLength="280" SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Entdecken" Tag="discover" Icon="Flag" />
                 <NavigationViewItem x:Name="DevicesItem" Content="Geräte" Tag="devices" Icon="CellPhone" />
@@ -32,7 +41,7 @@
                     <GridView.ItemTemplate>
                         <DataTemplate x:DataType="local:DeviceVm">
                             <StackPanel Width="250" Padding="0,20" Spacing="8">
-                                <Border Width="104" Height="214" CornerRadius="22" BorderBrush="#888" BorderThickness="{x:Bind Border}">
+                                <Border Width="104" Height="214" CornerRadius="22" AutomationProperties.AccessibilityView="Raw" BorderBrush="#888" BorderThickness="{x:Bind Border}">
                                     <Border Margin="5" CornerRadius="18">
                                         <Border.Background>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -45,13 +54,27 @@
                                         <TextBlock Text="9:41" FontSize="26" Foreground="White" HorizontalAlignment="Center" Margin="0,24,0,0" />
                                     </Border>
                                 </Border>
-                                <TextBlock Text="{x:Bind Caption}" HorizontalAlignment="Center" Foreground="{StaticResource SectionBrush}" FontSize="12" />
+                                <TextBlock Text="{x:Bind Caption}" HorizontalAlignment="Center" Foreground="{ThemeResource SectionBrush}" FontSize="12" />
                                 <TextBlock Text="{x:Bind Name}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="16" />
-                                <TextBlock Text="{x:Bind Sub}" HorizontalAlignment="Center" Foreground="{StaticResource SectionBrush}" />
+                                <TextBlock Text="{x:Bind Sub}" HorizontalAlignment="Center" Foreground="{ThemeResource SectionBrush}" />
                             </StackPanel>
                         </DataTemplate>
                     </GridView.ItemTemplate>
                 </GridView>
+
+                <!-- Leerzustand: kein Gerät / keine Datensicherung -->
+                <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="520" Padding="24">
+                    <FontIcon x:Name="EmptyIcon" Glyph="&#xE8EA;" FontSize="48" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock x:Name="EmptyTitle" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" TextAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock x:Name="EmptyText" Foreground="{ThemeResource SectionBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                    <StackPanel x:Name="EmptySteps" Spacing="6" Margin="0,6,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,10,0,0">
+                        <Button x:Name="EmptyRefresh" Style="{StaticResource AccentButtonStyle}" Click="Refresh_Click" ToolTipService.ToolTip="Aktualisieren (F5)">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE72C;" FontSize="14" /><TextBlock Text="Erneut suchen" /></StackPanel>
+                        </Button>
+                        <HyperlinkButton x:Name="EmptyHelp" Content="Einrichtung öffnen" Click="EmptyHelp_Click" />
+                    </StackPanel>
+                </StackPanel>
 
                 <!-- Geräteansicht -->
                 <Grid x:Name="DevicePanel" Visibility="Collapsed">
@@ -59,9 +82,9 @@
                         <ColumnDefinition Width="300" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Background="#1E242C" Padding="20" Spacing="6">
-                        <Button Content="Schließen" HorizontalAlignment="Right" Click="Close_Click" />
-                        <Border Width="112" Height="230" CornerRadius="24" BorderBrush="#888" BorderThickness="1" Margin="0,50,0,0">
+                    <StackPanel Background="{ThemeResource PanelBrush}" Padding="20" Spacing="6">
+                        <Button Content="Schließen" HorizontalAlignment="Right" Click="Close_Click" ToolTipService.ToolTip="Schließen (Esc)" />
+                        <Border Width="112" Height="230" CornerRadius="24" AutomationProperties.AccessibilityView="Raw" BorderBrush="#888" BorderThickness="1" Margin="0,50,0,0">
                             <Border Margin="5" CornerRadius="20">
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -75,7 +98,7 @@
                             </Border>
                         </Border>
                         <TextBlock x:Name="DevName" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,20,0,0" />
-                        <TextBlock x:Name="DevSub" Foreground="{StaticResource SectionBrush}" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="DevSub" Foreground="{ThemeResource SectionBrush}" HorizontalAlignment="Center" />
                     </StackPanel>
                     <Pivot x:Name="DevicePivot" Grid.Column="1" Margin="12,0,12,0">
                         <PivotItem Header="Übersicht">
@@ -89,9 +112,9 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <Border Background="{StaticResource CardBrush}" CornerRadius="6" Padding="24">
+                                    <Border Background="{ThemeResource CardBrush}" CornerRadius="6" Padding="24">
                                         <StackPanel Spacing="8">
-                                            <TextBlock Text="GERÄTEDATEN" Foreground="{StaticResource SectionBrush}" FontSize="12" />
+                                            <TextBlock Text="GERÄTEDATEN" AutomationProperties.HeadingLevel="Level2" Foreground="{ThemeResource SectionBrush}" FontSize="12" />
                                             <ItemsControl x:Name="InfoList">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="local:KV">
@@ -104,10 +127,10 @@
                                             </ItemsControl>
                                         </StackPanel>
                                     </Border>
-                                    <Border Grid.Column="1" Background="{StaticResource CardBrush}" CornerRadius="6" Padding="24">
+                                    <Border Grid.Column="1" Background="{ThemeResource CardBrush}" CornerRadius="6" Padding="24">
                                         <StackPanel Spacing="4">
-                                            <TextBlock Text="SCHNELLE AKTIONEN" Foreground="{StaticResource SectionBrush}" FontSize="12" />
-                                            <Button Content="Sichern" Tag="backup" Click="Job_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" FontWeight="SemiBold" />
+                                            <TextBlock Text="SCHNELLE AKTIONEN" AutomationProperties.HeadingLevel="Level2" Foreground="{ThemeResource SectionBrush}" FontSize="12" />
+                                            <Button Content="Sichern" ToolTipService.ToolTip="Sichern (Strg+B)" Tag="backup" Click="Job_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" FontWeight="SemiBold" />
                                             <Button Content="App-Daten versionieren" Tag="process" Click="Job_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" FontWeight="SemiBold" />
                                             <Button Content="Alle Daten exportieren" Tag="rules" Click="Job_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" FontWeight="SemiBold" />
                                             <Button Content="Backup wiederherstellen" Tag="restore" Click="Job_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" FontWeight="SemiBold" />
@@ -115,16 +138,16 @@
                                             <Button Content="Koppeln (USB)" Tag="pair" Click="Job_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" FontWeight="SemiBold" />
                                         </StackPanel>
                                     </Border>
-                                    <Border Grid.Row="1" Background="{StaticResource CardBrush}" CornerRadius="6" Padding="24">
+                                    <Border Grid.Row="1" Background="{ThemeResource CardBrush}" CornerRadius="6" Padding="24">
                                         <StackPanel Spacing="10">
-                                            <TextBlock Text="SPEICHERPLATZ" Foreground="{StaticResource SectionBrush}" FontSize="12" />
+                                            <TextBlock Text="SPEICHERPLATZ" AutomationProperties.HeadingLevel="Level2" Foreground="{ThemeResource SectionBrush}" FontSize="12" />
                                             <ProgressBar x:Name="StorageBar" Height="18" />
                                             <TextBlock x:Name="StorageText" />
                                         </StackPanel>
                                     </Border>
-                                    <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource CardBrush}" CornerRadius="6" Padding="24">
+                                    <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource CardBrush}" CornerRadius="6" Padding="24">
                                         <StackPanel Spacing="10">
-                                            <TextBlock Text="AKKU" Foreground="{StaticResource SectionBrush}" FontSize="12" />
+                                            <TextBlock Text="AKKU" AutomationProperties.HeadingLevel="Level2" Foreground="{ThemeResource SectionBrush}" FontSize="12" />
                                             <TextBlock x:Name="BatteryText" FontSize="20" FontWeight="SemiBold" />
                                         </StackPanel>
                                     </Border>
@@ -142,7 +165,7 @@
                                         <DataTemplate x:DataType="local:ChatVm">
                                             <StackPanel Padding="4,8">
                                                 <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" />
-                                                <TextBlock Text="{x:Bind Sub}" Foreground="{StaticResource SectionBrush}" />
+                                                <TextBlock Text="{x:Bind Sub}" Foreground="{ThemeResource SectionBrush}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
@@ -151,7 +174,7 @@
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="local:MessageVm">
                                             <Border HorizontalAlignment="{x:Bind Align}" Background="{x:Bind Brush}" CornerRadius="14" Padding="14,8" Margin="0,4" MaxWidth="560">
-                                                <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{x:Bind Text}" Foreground="{x:Bind Foreground}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                                             </Border>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
@@ -171,10 +194,10 @@
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="local:AppVm">
                                             <StackPanel Orientation="Horizontal" Spacing="10" Padding="0,6">
-                                                <CheckBox IsChecked="{x:Bind Tracked, Mode=OneWay}" Tag="{x:Bind Bundle}" Click="AppCheck_Click" MinWidth="0" />
+                                                <CheckBox IsChecked="{x:Bind Tracked, Mode=OneWay}" AutomationProperties.Name="{x:Bind Name}" Tag="{x:Bind Bundle}" Click="AppCheck_Click" MinWidth="0" />
                                                 <StackPanel>
                                                     <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
-                                                    <TextBlock Text="{x:Bind Bundle}" FontSize="11" Foreground="{StaticResource SectionBrush}" />
+                                                    <TextBlock Text="{x:Bind Bundle}" FontSize="11" Foreground="{ThemeResource SectionBrush}" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </DataTemplate>
@@ -182,7 +205,7 @@
                                 </ListView>
                                 <ListView x:Name="VersionList" Grid.Column="1" IsItemClickEnabled="True" ItemClick="VersionList_ItemClick" SelectionMode="None">
                                     <ListView.Header>
-                                        <TextBlock Text="Versionen – zum Wiederherstellen in einen Ordner anklicken" Foreground="{StaticResource SectionBrush}" Margin="12,4" />
+                                        <TextBlock Text="Versionen – zum Wiederherstellen in einen Ordner anklicken" Foreground="{ThemeResource SectionBrush}" Margin="12,4" />
                                     </ListView.Header>
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="local:VersionVm">
@@ -203,12 +226,12 @@
         </NavigationView>
 
         <!-- Einrichtung beim ersten Start -->
-        <Grid x:Name="OnboardingPanel" Visibility="Collapsed" Background="{StaticResource WindowBrush}">
+        <Grid x:Name="OnboardingPanel" Grid.Row="1" Visibility="Collapsed" Background="{ThemeResource OverlayBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="320" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <StackPanel Background="#1E242C" Padding="24,48,24,24" Spacing="6">
+            <StackPanel Background="{ThemeResource PanelBrush}" Padding="24,48,24,24" Spacing="6">
                 <TextBlock Text="OpenDock einrichten" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,20" />
                 <ListView x:Name="ObSteps" SelectionChanged="ObSteps_SelectionChanged" />
                 <HyperlinkButton Content="Einrichtung überspringen" Click="ObSkip_Click" Margin="0,30,0,0" />
@@ -231,14 +254,14 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Button x:Name="ObBack" Content="Zurück" Click="ObBack_Click" />
-                    <TextBlock x:Name="ObCount" Grid.Column="2" VerticalAlignment="Center" Foreground="{StaticResource SectionBrush}" />
+                    <TextBlock x:Name="ObCount" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource SectionBrush}" />
                     <Button x:Name="ObNext" Grid.Column="3" Style="{StaticResource AccentButtonStyle}" Click="ObNext_Click" />
                 </Grid>
             </Grid>
         </Grid>
 
-        <InfoBar x:Name="Banner" Grid.Row="1" Severity="Warning" IsOpen="False" Margin="20,0,20,12" />
-        <Grid x:Name="StatusBar" Grid.Row="2" Padding="18,6" Visibility="Collapsed" ColumnSpacing="12" Background="#1E242C">
+        <InfoBar x:Name="Banner" Grid.Row="2" Severity="Warning" IsOpen="False" Margin="20,0,20,12" />
+        <Grid x:Name="StatusBar" Grid.Row="3" Padding="18,6" Visibility="Collapsed" ColumnSpacing="12" Background="{ThemeResource PanelBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="240" />
@@ -246,7 +269,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="JobTitle" FontWeight="SemiBold" />
             <ProgressBar x:Name="JobProgress" Grid.Column="1" VerticalAlignment="Center" />
-            <TextBlock x:Name="JobLine" Grid.Column="2" Foreground="{StaticResource SectionBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="JobLine" Grid.Column="2" Foreground="{ThemeResource SectionBrush}" TextTrimming="CharacterEllipsis" />
         </Grid>
     </Grid>
 </Window>
