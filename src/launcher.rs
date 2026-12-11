@@ -1,6 +1,6 @@
 //! Startet die native Oberfläche des jeweiligen Systems.
 //!   macOS:   OpenDockUI (SwiftUI)
-//!   Linux:   opendock-qt (Qt 6 / Kirigami)
+//!   Linux:   opendock-gtk (GTK 4 / libadwaita), sonst opendock-qt (Qt 6 / Kirigami)
 //!   Windows: OpenDockUI.exe (WinUI 3)
 //! Die Oberfläche bekommt über OPENDOCK_CORE den Pfad dieses Programms.
 
@@ -30,6 +30,13 @@ fn candidates() -> Vec<PathBuf> {
         }
     } else {
         if let Some(d) = &dir {
+            v.push(d.join("opendock-gtk"));
+            v.push(d.join("../lib/opendock/opendock-gtk"));
+            v.push(d.join("../linux-gtk/target/release/opendock-gtk"));
+        }
+        v.push(PathBuf::from("/usr/bin/opendock-gtk"));
+        v.push(PathBuf::from("/app/bin/opendock-gtk"));
+        if let Some(d) = &dir {
             v.push(d.join("opendock-qt"));
             v.push(d.join("../lib/opendock/opendock-qt"));
             v.push(d.join("../linux/build/opendock-qt"));
@@ -45,7 +52,7 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!(
             "Die Oberfläche wurde nicht gefunden.\n\
              macOS: wird mit `cargo build` automatisch gebaut (Swift nötig).\n\
-             Linux: im Ordner linux/ mit CMake bauen (Qt 6 + Kirigami).\n\
+             Linux: im Ordner linux-gtk/ mit `cargo build --release` bauen (GTK 4 + libadwaita).\n\
              Windows: im Ordner windows/ mit `dotnet build` bauen.\n\
              Ohne Oberfläche: `opendock --help`."
         );

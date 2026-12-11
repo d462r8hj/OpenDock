@@ -1,0 +1,19 @@
+[package]
+name = "opendock-gtk"
+version = "0.2.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "OpenDock für Linux: GTK-4-/libadwaita-Oberfläche auf dem OpenDock-Kern (`opendock api` / `opendock job`)"
+
+[[bin]]
+name = "opendock-gtk"
+path = "src/main.rs"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["gnome_46"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_5"] }
+serde_json = "1"
+pangocairo = "0.22"
+
+[profile.release]
+opt-level = 3

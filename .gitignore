@@ -4,6 +4,7 @@
 /shots/
 macos/.build/
 linux/build/
+linux-gtk/target/
 windows/**/bin/
 windows/**/obj/
 *.user
